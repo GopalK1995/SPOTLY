@@ -1,0 +1,16 @@
+# Flutter
+build/
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+*.iml
+.idea/
+
+# Env
+.env
+*.env.local
+
+# OS
+Thumbs.db
+.DS_Store
