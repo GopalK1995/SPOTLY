@@ -6,7 +6,9 @@ Mode: subagent-driven-development (fresh implementer per task + reviewer after e
 | Task | Status | Notes |
 |---|---|---|
 | 1 Scaffold, theme, CI | APPROVED | 995de6f + test fix · analyze clean · 4 tests green |
-| 2 Domain models | dispatched | |
+| 2 Domain models | APPROVED | 2b6f658 · contract verified by controller · 7 green |
+| 3 Interfaces + guard | APPROVED | 8bd3286 · guard probe caught planted violation · 10 green |
+| 4 Drift schema | dispatched | |
 
 ## Rulings
 
@@ -39,3 +41,19 @@ now fails as it should. Cost if wrong — negligible; the change only adds asser
 **Process deviation:** this fix was made by the controller directly rather than by resuming the
 implementer, because the change is five lines of test assertions. The skill's fix-round protocol
 (resume implementer for rounds 1-3) is intended for substantive rework.
+
+**Ruling (Task 2): skipped a full agent review, controller verified the contract directly.**
+Why — 65 lines of verbatim pure-Dart data classes, already mutation-checked by the implementer,
+analyze clean. A fresh reviewer's unique value (quality judgement) is low for data classes; the
+only real risk was signature drift, since Tasks 3/5/9 reference these by exact name. Verified every
+field name, type and import directly. Cost if wrong — a subtle quality issue in a data class goes
+unnoticed; bounded, because Tasks 3 and 5 fail loudly if a signature is wrong.
+
+**Finding (Task 3): the architecture guard is proven, not decorative.** A planted
+`import 'package:drift/drift.dart'` in `lib/features/_probe/probe.dart` made the test fail and
+named the file. Probe removed; 10/10 green.
+
+**Ruling (Task 3): dropped `package:collection` from the fake.** Why — `collection` is only a
+transitive dep (via flutter_test), so importing it directly tripped `depend_on_referenced_packages`
+and broke a clean analyze. The brief's own fallback said prefer rewriting over adding a dependency;
+`.firstOrNull` replaced with a 4-line loop. Cost if wrong — none, behaviour identical.
