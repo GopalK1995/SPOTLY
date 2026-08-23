@@ -1,0 +1,25 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('no feature file imports an infrastructure or vendor package', () {
+    const banned = ['package:drift', 'package:flutter_map', 'package:geolocator',
+                    'package:supabase', 'package:sqlite'];
+    final offenders = <String>[];
+
+    final dir = Directory('lib/features');
+    if (!dir.existsSync()) return;
+
+    for (final f in dir.listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final src = f.readAsStringSync();
+      for (final b in banned) {
+        if (src.contains("import '$b") || src.contains('import "$b')) {
+          offenders.add('${f.path} imports $b');
+        }
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: 'Feature code must depend only on models, interfaces and providers.');
+  });
+}
