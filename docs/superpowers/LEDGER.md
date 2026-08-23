@@ -8,7 +8,8 @@ Mode: subagent-driven-development (fresh implementer per task + reviewer after e
 | 1 Scaffold, theme, CI | APPROVED | 995de6f + test fix · analyze clean · 4 tests green |
 | 2 Domain models | APPROVED | 2b6f658 · contract verified by controller · 7 green |
 | 3 Interfaces + guard | APPROVED | 8bd3286 · guard probe caught planted violation · 10 green |
-| 4 Drift schema | dispatched | |
+| 4 Drift schema | APPROVED | be4861c · @DataClassName('AnimalRow') · 11 green |
+| 5 Seed + Drift repo | dispatched | |
 
 ## Rulings
 
@@ -57,3 +58,10 @@ named the file. Probe removed; 10/10 green.
 transitive dep (via flutter_test), so importing it directly tripped `depend_on_referenced_packages`
 and broke a clean analyze. The brief's own fallback said prefer rewriting over adding a dependency;
 `.firstOrNull` replaced with a 4-line loop. Cost if wrong — none, behaviour identical.
+
+**Finding (Task 4): the predicted Animal name collision was eliminated at the source, not worked
+around.** The plan prescribed a prefixed import in Task 5 — a downstream workaround repeated at
+every call site. Task 4 instead applied `@DataClassName('AnimalRow')` to the Animals table, so
+Drift never generates a colliding class. The domain model `Animal` is untouched. Task 5 therefore
+has no collision to handle. This is a better fix than the plan's, and it only surfaced because the
+plan's self-review forced the hazard to be written down where a brief could act on it early.
