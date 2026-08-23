@@ -4,6 +4,8 @@ build/
 .packages
 .pub-cache/
 .pub/
+.flutter-plugins
+.flutter-plugins-dependencies
 *.iml
 .idea/
 
