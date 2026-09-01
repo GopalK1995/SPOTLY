@@ -101,3 +101,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# path_provider_android >=2.3.0 pulls in package:jni, which needs a native NDK/CMake
+# build that fails against NDK 28 (clang linker error). 2.2.17 is the last release
+# before that dependency. Remove this override once jni supports NDK 28.
+dependency_overrides:
+  path_provider_android: 2.2.17
