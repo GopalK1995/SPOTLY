@@ -9,7 +9,11 @@ Mode: subagent-driven-development (fresh implementer per task + reviewer after e
 | 2 Domain models | APPROVED | 2b6f658 · contract verified by controller · 7 green |
 | 3 Interfaces + guard | APPROVED | 8bd3286 · guard probe caught planted violation · 10 green |
 | 4 Drift schema | APPROVED | be4861c · @DataClassName('AnimalRow') · 11 green |
-| 5 Seed + Drift repo | dispatched | |
+| 5 Seed + Drift repo | APPROVED | 6b77c89 · radius filter proven (30 -> 0) · 14 green |
+| 6 LocationService | APPROVED | 5befd7d · found vacuous test in brief, fixed · 17 green |
+| 7 Tile provider | APPROVED | 51f427a · ran parallel with 6, no collision · 17 green |
+| 8 App shell | relaunched after session limit | wrote nothing before dying; tree was clean |
+| 9 Map + markers | pending | |
 
 ## Rulings
 
@@ -65,3 +69,23 @@ every call site. Task 4 instead applied `@DataClassName('AnimalRow')` to the Ani
 Drift never generates a colliding class. The domain model `Animal` is untouched. Task 5 therefore
 has no collision to handle. This is a better fix than the plan's, and it only surfaced because the
 plan's self-review forced the hazard to be written down where a brief could act on it early.
+
+**Finding (Tasks 5 and 6): two more vacuous tests in the plan, both caught by the standing
+mutation-check requirement.**
+- Task 5: `nearby()` was tested with a 50km radius covering all 30 seeded animals, so it would
+  have passed with the filter stubbed out entirely. Extra assertion added at 100m from a distant
+  point: real filter returns 0, no-op filter returns 30.
+- Task 6: the "denied" test constructed `FakeLocationService(granted: false)` with `position`
+  defaulting to null, so mutating `current()` to ignore `granted` STILL returned null and the test
+  passed for the wrong reason. Fixed by passing a non-null position under `granted: false`.
+
+Three vacuous tests found in total (Task 1's colours, Task 5's radius, Task 6's permission gate).
+All three were in MY plan's test code, and none would have been caught by running the suite —
+only by deliberately breaking the implementation. The mutation-check requirement was added to the
+briefs after Task 1's review; it has since paid for itself twice.
+
+**Ruling: Tasks 6 and 7 ran in parallel.** Why — genuinely disjoint file sets (`lib/core/location/`
+vs `lib/core/maps/`), no shared dependencies, neither reads the other's output. The plan ordered
+them sequentially by habit, not necessity. Both agents were given explicit path boundaries and told
+to stage only their own files rather than `git add -A`. Outcome: no collision, both clean.
+Cost if wrong — a merge conflict or a cross-staged commit; neither occurred.
