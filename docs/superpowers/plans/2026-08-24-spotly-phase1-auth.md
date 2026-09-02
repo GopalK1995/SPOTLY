@@ -73,7 +73,7 @@ Already created and recorded here so it is not re-derived later (neither value i
 |---|---|
 | Android client ID | `707879549692-2olni8qbjj89eh0niiel5rf858sjknmc.apps.googleusercontent.com` |
 | Debug keystore SHA-1 | `F6:C4:A9:77:7C:A8:E4:4C:13:F1:B0:17:AF:44:AB:30:E0:D7:D6:F0` |
-| Package name | `com.example.spotly` |
+| Package name | `tech.spotly.spotly` |
 
 Unused by this plan. Kept because switching to the native flow later needs both, and the SHA-1 is tedious to regenerate. A **release** build has a different fingerprint and must be registered separately.
 
@@ -1910,7 +1910,7 @@ Walk the whole flow and confirm each Definition-of-Done item:
 2. "Continue with Google" opens the browser, returns to the app, signs in
 3. Onboarding runs: location → camera → profile → Explore
 4. Explore shows the 30 markers, now owned by the real user
-5. Kill the app (`adb shell am force-stop com.example.spotly`) and relaunch → straight to Explore, no onboarding
+5. Kill the app (`adb shell am force-stop tech.spotly.spotly`) and relaunch → straight to Explore, no onboarding
 6. Sign out → bounced back to `/signin`
 
 If step 2 opens the browser and never returns, the cause is almost always one of: the manifest scheme not matching `supabaseRedirect`, or `io.spotly.app://login-callback` missing from Supabase's Redirect URLs.
