@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('no feature file imports an infrastructure or vendor package', () {
     const banned = ['package:drift', 'package:flutter_map', 'package:geolocator',
-                    'package:supabase', 'package:sqlite'];
+                    'package:supabase', 'package:sqlite',
+                    'package:shared_preferences'];
     final offenders = <String>[];
 
     final dir = Directory('lib/features');
