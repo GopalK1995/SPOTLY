@@ -22,7 +22,7 @@ Copied verbatim from the spec and from Phase 0. Every task's requirements implic
 - **Palette:** primary `#22C55E` · secondary `#38BDF8` · discovery `#FACC15` · surface `#FFFFFF` · background `#F0FDF4` · ink `#0F1E17`. Always via `AppColors`, never a literal `Color(0x...)` in a screen.
 - **Type:** Fredoka headings, Nunito body, via the existing `AppTheme.light()`.
 - **Shape language:** chunky rounding 20–28px, generous padding, thick soft shadows.
-- **Never commit Supabase credentials.** URL and anon key arrive via `--dart-define`. The `service_role` key must never enter the repo.
+- **Never commit Supabase credentials.** URL and publishable key arrive via `--dart-define-from-file=env.json`. That file is gitignored and already exists at the repo root. The `service_role` key and the Postgres database password must never enter the repo or a build flag.
 - **Dart SDK `^3.13.1`**, JDK 21, Flutter 3.47.1+.
 
 ---
@@ -61,10 +61,10 @@ Screens are one file each rather than one big onboarding file: they are independ
 
 **Task 2 is blocked** until these exist. Nothing else is.
 
-1. Supabase project URL + anon/publishable key
+1. ~~Supabase project URL + publishable key~~ — **done**, in the gitignored `env.json` (project `izjztkwvfnolrvbirquv`, region `ap-northeast-1`)
 2. A Google Cloud OAuth 2.0 client ID (Android), free, no billing account
 3. The debug keystore SHA-1, registered against that client ID
-4. That client ID pasted into Supabase → Authentication → Providers → Google
+4. That client ID pasted into Supabase → Authentication → Providers → Google, and `io.spotly.app://login-callback` added under Authentication → URL Configuration → Redirect URLs
 
 Tasks 1 and 3–6 build and pass entirely against the fakes. If Task 2 is blocked when reached, **skip it and continue**; the app runs on `FakeAuthRepository` until it lands.
 
@@ -482,8 +482,11 @@ import '../../shared/repositories/auth_repository.dart';
 /// Supabase project configuration, supplied at build time so no credentials
 /// live in the repo:
 ///
-///   flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co \
-///               --dart-define=SUPABASE_ANON_KEY=eyJ...
+///   flutter run --dart-define-from-file=env.json
+///
+/// `env.json` sits at the repo root and is gitignored. SUPABASE_ANON_KEY
+/// holds the *publishable* key (`sb_publishable_...`), which is designed to
+/// ship inside the client and is constrained by row-level security.
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
@@ -1882,11 +1885,13 @@ Expected: everything green.
 
 - [ ] **Step 8: Verify on the emulator**
 
-This is the only place Task 2 is actually proven. Run with real credentials:
+This is the only place Task 2 is actually proven. Credentials come from the gitignored `env.json`:
 
 ```bash
-flutter run --dart-define=SUPABASE_URL=https://YOUR.supabase.co --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY
+flutter run --dart-define-from-file=env.json
 ```
+
+If the app launches but every Supabase call fails instantly, `env.json` was not passed: `String.fromEnvironment` returns an empty string rather than throwing, so a missing config looks like a broken network.
 
 Walk the whole flow and confirm each Definition-of-Done item:
 
@@ -1912,7 +1917,7 @@ Run these one at a time with the relevant screen open. On Windows use PowerShell
 - [ ] **Step 10: Verify the APK still builds, then commit**
 
 ```bash
-flutter build apk --debug
+flutter build apk --debug --dart-define-from-file=env.json
 ```
 
 Expected: success. If it fails on `package:jni` or a clang linker error, `dependency_overrides: path_provider_android: 2.2.17` has gone missing from `pubspec.yaml`.
