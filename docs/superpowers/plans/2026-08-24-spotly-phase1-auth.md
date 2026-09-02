@@ -62,9 +62,20 @@ Screens are one file each rather than one big onboarding file: they are independ
 **Task 2 is blocked** until these exist. Nothing else is.
 
 1. ~~Supabase project URL + publishable key~~ — **done**, in the gitignored `env.json` (project `izjztkwvfnolrvbirquv`, region `ap-northeast-1`)
-2. A Google Cloud OAuth 2.0 client ID (Android), free, no billing account
-3. The debug keystore SHA-1, registered against that client ID
-4. That client ID pasted into Supabase → Authentication → Providers → Google, and `io.spotly.app://login-callback` added under Authentication → URL Configuration → Redirect URLs
+2. A Google Cloud OAuth **Web application** client — ID *and* secret — pasted into Supabase → Authentication → Providers → Google, with `https://izjztkwvfnolrvbirquv.supabase.co/auth/v1/callback` as an authorised redirect URI
+3. `io.spotly.app://login-callback` added under Supabase → Authentication → URL Configuration → Redirect URLs
+
+**Web, not Android.** `signInWithOAuth` sends the user to Google via *Supabase's* servers, so the credential needs a client secret and a redirect URI — neither of which an Android OAuth client has. An Android client is only used by the native `google_sign_in` flow, which this plan does not use.
+
+Already created and recorded here so it is not re-derived later (neither value is secret):
+
+| | |
+|---|---|
+| Android client ID | `707879549692-2olni8qbjj89eh0niiel5rf858sjknmc.apps.googleusercontent.com` |
+| Debug keystore SHA-1 | `F6:C4:A9:77:7C:A8:E4:4C:13:F1:B0:17:AF:44:AB:30:E0:D7:D6:F0` |
+| Package name | `com.example.spotly` |
+
+Unused by this plan. Kept because switching to the native flow later needs both, and the SHA-1 is tedious to regenerate. A **release** build has a different fingerprint and must be registered separately.
 
 Tasks 1 and 3–6 build and pass entirely against the fakes. If Task 2 is blocked when reached, **skip it and continue**; the app runs on `FakeAuthRepository` until it lands.
 
