@@ -1,13 +1,24 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
+
+// `Theme` is hidden: `vector_map_tiles` exports its own `Theme` (a MapLibre
+// renderer theme), which collides with the widget of the same name here.
+// This file has no need of the Material one.
+import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart';
+// `Theme`/`ThemeReader` live here, not in `vector_map_tiles`'s own barrel
+// export — it depends on this package but does not re-export its types.
+import 'package:vector_tile_renderer/vector_tile_renderer.dart' show Theme, ThemeReader;
 
 import '../../shared/models/animal.dart';
 import '../../shared/models/geo_point.dart';
 import '../theme/app_colors.dart';
 import 'tile_provider.dart';
 
-/// The one file in this app allowed to import `flutter_map`.
+/// The one file in this app allowed to import `flutter_map` or
+/// `vector_map_tiles`.
 ///
 /// A dumb, presentational widget: it takes plain data (a centre point, the
 /// animals to show, a tile provider and a marker-builder callback) and
@@ -54,17 +65,26 @@ class SpotlyMapView extends StatefulWidget {
 class _SpotlyMapViewState extends State<SpotlyMapView> {
   final _mapController = MapController();
 
+  // Resolved once here, never inside `build` — a future created in `build`
+  // would restart on every frame.
+  late final Future<Theme> _theme = _loadTheme();
+
+  /// Reads the bundled MapLibre style and converts it to a renderer theme.
+  ///
+  /// `ThemeReader` (not `StyleReader`) because the style is an asset, not a
+  /// URL. Sprites are deliberately absent: Task 1 stripped the POI icon
+  /// layers, so nothing references a sprite sheet, and skipping it removes
+  /// one more remote dependency.
+  Future<Theme> _loadTheme() async {
+    final raw = await rootBundle.loadString(widget.tileProvider.styleAsset);
+    final json = jsonDecode(raw) as Map<String, dynamic>;
+    return ThemeReader().read(json);
+  }
+
   @override
   Widget build(BuildContext context) {
     final centreLatLng = LatLng(widget.centre.lat, widget.centre.lng);
 
-    // NOTE: `tileProvider` now names a bundled MapLibre style asset
-    // (`styleAsset`) rather than a raster URL template, so the raster
-    // `TileLayer` this widget used to render no longer applies. Wiring the
-    // real `VectorTileLayer` + style loading + tile-failure fallback is
-    // Task 2/3's job (see the Phase 2 map-tiles plan); until then this
-    // renders the documented degraded state — plain background, markers
-    // fully intact — rather than a stale reference to a removed getter.
     return Container(
       color: AppColors.background,
       child: FlutterMap(
@@ -75,6 +95,29 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
           maxZoom: widget.tileProvider.maxZoom.toDouble(),
         ),
         children: [
+          FutureBuilder<Theme>(
+            future: _theme,
+            builder: (context, snapshot) {
+              final theme = snapshot.data;
+              // While loading (or on failure) the markers below still
+              // render, so the map is usable before the basemap arrives
+              // rather than blank.
+              if (theme == null) return const SizedBox.shrink();
+              return VectorTileLayer(
+                theme: theme,
+                tileProviders: TileProviders({
+                  'openmaptiles': NetworkVectorTileProvider(
+                    urlTemplate:
+                        'https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf',
+                    // The provider's native maximum, not the map's. Vector
+                    // tiles are drawn larger above this rather than
+                    // stopping.
+                    maximumZoom: 14,
+                  ),
+                }),
+              );
+            },
+          ),
           RichAttributionWidget(
             attributions: [
               TextSourceAttribution(widget.tileProvider.attribution),
