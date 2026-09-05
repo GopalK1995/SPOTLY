@@ -33,38 +33,63 @@ class OnboardingScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ProgressDots(step: step),
-              const Spacer(),
-              Container(
-                height: 180,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Icon(icon, size: 84, color: AppColors.primary),
+        // Scrolls only when it has to. On a tall screen the ConstrainedBox
+        // forces the column to fill the viewport so the Spacers still centre
+        // the content; on a short one it grows past the viewport and becomes
+        // scrollable instead of overflowing.
+        //
+        // Found on a 360x640dp device: the camera step overflowed by 72px and
+        // the profile step by 48px, clipping away the name field and its
+        // button. The default flutter_test surface is wider, so the body text
+        // wrapped to fewer lines and the bug never appeared in CI.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                // Minus the vertical padding above.
+                minHeight: constraints.maxHeight - 40,
               ),
-              const SizedBox(height: 32),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: text.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              Text(body,
-                  textAlign: TextAlign.center,
-                  style: text.bodyLarge?.copyWith(
-                      color: AppColors.ink.withValues(alpha: 0.65))),
-              const Spacer(),
-              action,
-              if (secondary != null) ...[
-                const SizedBox(height: 8),
-                secondary!,
-              ],
-            ],
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ProgressDots(step: step),
+                    const Spacer(),
+                    Container(
+                      height: 180,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Icon(icon, size: 84, color: AppColors.primary),
+                    ),
+                    const SizedBox(height: 32),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: text.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      body,
+                      textAlign: TextAlign.center,
+                      style: text.bodyLarge?.copyWith(
+                        color: AppColors.ink.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    const Spacer(),
+                    action,
+                    if (secondary != null) ...[
+                      const SizedBox(height: 8),
+                      secondary!,
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
