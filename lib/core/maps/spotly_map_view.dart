@@ -391,7 +391,11 @@ class _BasemapUnavailableNotice extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: SafeArea(
         child: Container(
-          margin: const EdgeInsets.only(top: 12),
+          // Inset from both edges so the pill can never run off-screen, and
+          // centred text so a wrap reads as two balanced lines rather than
+          // one orphaned word. Found on a 360dp-wide device, where the
+          // unconstrained pill overflowed the right edge.
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: AppColors.surface.withValues(alpha: 0.92),
@@ -406,6 +410,7 @@ class _BasemapUnavailableNotice extends StatelessWidget {
           ),
           child: Text(
             'Map imagery unavailable — your discoveries are still here',
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,

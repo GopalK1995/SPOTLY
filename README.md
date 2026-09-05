@@ -12,21 +12,26 @@ animals.
 
 ---
 
-## Status — Phase 0 complete
+## Status — Phases 0, 1 and 2 complete
 
-The foundation and a working Explore map are built. Capture, auth, backend and social are Phases
-1–9 and are **not** implemented yet.
+The foundation, Google sign-in with onboarding, and a working Explore map are built. Capture,
+animal profiles, collection and social are Phases 3–9 and are **not** implemented yet.
 
 | | |
 |---|---|
-| Tests | 19 passing |
+| Tests | 74 passing |
 | `flutter analyze` | clean |
 | Android APK | builds, installs, runs |
 
-![Explore map](docs/screenshots/03-explore-map.png)
+![Explore map](docs/screenshots/09-map-tiles.png)
 
 Markers show rarity via their ring colour (green common → amber legendary), cluster when they
-overlap, and open a detail sheet on tap. The grey background is a known gap — see below.
+overlap, and open a detail sheet on tap. The basemap is OpenFreeMap vector tiles: free, no API key,
+no quota.
+
+When the basemap cannot load, the markers do not go with it:
+
+![Offline map](docs/screenshots/10-map-offline.png)
 
 ## Running it
 
@@ -93,7 +98,8 @@ must never lose a discovery.
 
 | Gap | Detail |
 |---|---|
-| **No map imagery** | The tile provider points at a Protomaps server that does not exist yet. Public OSM tiles are deliberately not used — the OSMF usage policy prohibits app use. Markers render on a blank background until a regional `.pmtiles` extract is served. |
+| **No street labels offline** | Cached tiles keep drawing without a network, but the style's glyphs are fetched remotely, so labels do not render offline. Geometry does. |
+| **Map tiles are a beta renderer** | `vector_map_tiles 9.0.0-beta.13`. No stable release supports `flutter_map` 8.x. Mitigated: if it fails, the map degrades to markers on a plain background rather than breaking. |
 | **Markers need nearby location** | Seed data is around Bangalore. On an emulator, set a mock location (`adb emu geo fix 77.5946 12.9716`) or no markers appear. |
 | **Simple clustering** | `flutter_map_marker_cluster` requires `latlong2 ^0.9.1` while `flutter_map 8.3.1` requires `^0.10.1` — unresolvable. Clustering is hand-rolled greedy screen-distance grouping. |
 | **`path_provider_android` pinned** | Pinned to 2.2.17; 2.3.x pulls in `package:jni`, whose native build fails against NDK 28. |
