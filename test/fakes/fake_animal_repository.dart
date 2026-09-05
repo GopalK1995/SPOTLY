@@ -21,3 +21,15 @@ class FakeAnimalRepository implements AnimalRepository {
   @override
   Future<List<Species>> allSpecies() async => species;
 }
+
+/// Fails every call, for exercising the Explore screen's error state.
+class ThrowingAnimalRepository implements AnimalRepository {
+  @override
+  Future<List<Animal>> nearby(
+          {required GeoPoint centre, required double radiusMetres}) async =>
+      throw Exception('no database');
+  @override
+  Future<Animal?> byId(String id) async => throw Exception('no database');
+  @override
+  Future<List<Species>> allSpecies() async => throw Exception('no database');
+}
