@@ -165,10 +165,16 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
           FutureBuilder<_Basemap>(
             future: _basemap,
             builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                // Tiles are remote; markers are local. A missing basemap
+                // (bad asset, aeroplane mode, OpenFreeMap down, or a failed
+                // TileJSON fetch) must degrade to a plain background, never
+                // to a broken screen.
+                return const _BasemapUnavailableNotice();
+              }
               final basemap = snapshot.data;
-              // While loading (or on failure) the markers below still
-              // render, so the map is usable before the basemap arrives
-              // rather than blank.
+              // While loading, the markers below still render, so the map
+              // is usable before the basemap arrives rather than blank.
               if (basemap == null) return const SizedBox.shrink();
               return VectorTileLayer(
                 // The package default is `raster`, which rasterises vector
@@ -362,6 +368,45 @@ class _ClusterBubble extends StatelessWidget {
             color: AppColors.surface,
             fontWeight: FontWeight.w800,
             fontSize: 16,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown in place of the basemap when its style cannot load. Deliberately
+/// small and non-blocking: the markers underneath remain the point of the
+/// screen, and they still work.
+class _BasemapUnavailableNotice extends StatelessWidget {
+  const _BasemapUnavailableNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SafeArea(
+        child: Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.ink.withValues(alpha: 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Text(
+            'Map imagery unavailable — your discoveries are still here',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink.withValues(alpha: 0.75),
+            ),
           ),
         ),
       ),
