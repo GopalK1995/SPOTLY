@@ -229,7 +229,7 @@ red for a reason unrelated to the work.
 
 1. Map shows real Bangalore streets, parks and buildings at the seeded location
 2. The 30 markers render on top, unchanged, still open their detail sheet
-3. Attribution visible on the map
+3. Attribution still visible on the map (already present via `RichAttributionWidget`)
 4. **Aeroplane mode: markers still render and are tappable, no crash** — proven on device
 5. Cached tiles still draw after a restart with network off
 6. No file under `lib/features/` imports `package:vector_map_tiles`
@@ -241,8 +241,27 @@ Item 4 is the phase's real deliverable.
 
 ### Not in this phase
 
-Marker photos · bounce-in animation · recentre-on-me control · pre-downloading tiles · self-hosting
-OpenFreeMap · replacing the hand-rolled clustering.
+Marker photos · pre-downloading tiles · self-hosting OpenFreeMap · replacing the hand-rolled
+clustering.
+
+**Correction made while planning:** an earlier draft listed the bounce-in animation and attribution
+as missing. Both already exist — `AnimalMarker` animates with `Curves.elasticOut`, and
+`SpotlyMapView` renders a `RichAttributionWidget`. Claimed from the design docs rather than read
+from the code. The recentre control was genuinely absent and has since been pulled into scope.
+
+### Added after Section 3: modern UI pass
+
+The user asked for a more modern Explore screen, which reopens part of the deferral above. Four
+real gaps, found by reading `explore_screen.dart`:
+
+| Gap | Fix |
+|---|---|
+| Map sits inside a `SafeArea`, leaving a mint band under the status bar | Edge-to-edge map, insets applied to controls instead |
+| No recentre-on-me control | Floating action button, offset clear of the nav bar |
+| Detail sheet is fixed-height with no photo or rarity cue | Draggable sheet, photo header, rarity chip |
+| Errors render raw Dart: `'Could not load the map: $error'` | Human copy with a retry action |
+
+This adds Tasks 4 and 5. They are separable: rejecting them still leaves a working map.
 
 ---
 
