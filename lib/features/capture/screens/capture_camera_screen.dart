@@ -70,6 +70,28 @@ class _CaptureCameraScreenState extends ConsumerState<CaptureCameraScreen> {
                 fit: StackFit.expand,
                 children: [
                   AnimalPhoto(path: shot, fit: BoxFit.contain),
+                  // A scrim behind the controls. Without it "Retake" is white
+                  // text sitting directly on the photograph, which is
+                  // unreadable against a pale subject — verified on device
+                  // against a light scene.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 160,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.65),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   Positioned(
                     left: 20,
                     right: 20,
