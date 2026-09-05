@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_colors.dart';
 import '../features/auth/auth_providers.dart';
 import '../features/auth/screens/camera_screen.dart';
+import '../features/capture/screens/capture_camera_screen.dart';
+import '../features/capture/screens/capture_confirm_screen.dart';
+import '../features/capture/screens/capture_details_screen.dart';
 import '../features/auth/screens/location_screen.dart';
 import '../features/auth/screens/profile_setup_screen.dart';
 import '../features/auth/screens/sign_in_screen.dart';
@@ -83,6 +86,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/signin', builder: (_, _) => const SignInScreen()),
+      // Capture. `authRedirect` already returns null for any signed-in,
+      // onboarded path outside onboarding and pre-auth, so these need no
+      // redirect change -- verified, not edited.
+      GoRoute(path: '/capture', builder: (_, _) => const CaptureCameraScreen()),
+      GoRoute(
+        path: '/capture/details',
+        builder: (_, _) => const CaptureDetailsScreen(),
+      ),
+      GoRoute(
+        path: '/capture/confirm',
+        builder: (_, _) => const CaptureConfirmScreen(),
+      ),
       GoRoute(
         path: '/onboarding/location',
         builder: (_, _) => const LocationScreen(),

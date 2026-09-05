@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/camera/spotly_camera_view.dart';
+import '../../../shared/widgets/animal_photo.dart';
+import '../capture_providers.dart';
+
+/// Screen 1 of 3: viewfinder, then the frozen shot with Retake / Use.
+///
+/// `SpotlyCameraView` is a `core/` widget; this file passes it a callback and
+/// never imports `package:camera` itself.
+class CaptureCameraScreen extends ConsumerStatefulWidget {
+  const CaptureCameraScreen({super.key});
+
+  @override
+  ConsumerState<CaptureCameraScreen> createState() =>
+      _CaptureCameraScreenState();
+}
+
+class _CaptureCameraScreenState extends ConsumerState<CaptureCameraScreen> {
+  String? _shot;
+
+  Future<void> _leave() async {
+    final shot = _shot;
+    if (shot != null) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Discard this spot?'),
+          content: const Text('The animal may not be here when you come back.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Discard'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true) return;
+      // Delete the temp file. Otherwise every abandoned capture leaks
+      // megabytes into app storage, invisibly and forever.
+      await ref.read(photoStoreProvider).discard(shot);
+    }
+    ref.read(captureDraftProvider.notifier).reset();
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shot = _shot;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: shot == null
+            ? SpotlyCameraView(
+                onCaptured: (path) => setState(() => _shot = path),
+                onCancel: _leave,
+              )
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimalPhoto(path: shot, fit: BoxFit.contain),
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 40,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        TextButton(
+                          onPressed: () async {
+                            await ref.read(photoStoreProvider).discard(shot);
+                            if (context.mounted) setState(() => _shot = null);
+                          },
+                          child: const Text(
+                            'Retake',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            ref
+                                .read(captureDraftProvider.notifier)
+                                .photoTaken(shot);
+                            context.push('/capture/details');
+                          },
+                          child: const Text('Use this photo'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
