@@ -6,6 +6,7 @@ import 'package:spotly/features/auth/screens/sign_in_screen.dart';
 import 'package:spotly/features/auth/screens/welcome_screen.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
 import 'package:spotly/shared/repositories/sign_in_handover.dart';
+
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_onboarding_state.dart';
 import 'fakes/fake_sign_in_handover.dart';
@@ -16,13 +17,20 @@ final _alice = SpotlyUser(
   createdAt: DateTime(2026, 8, 24),
 );
 
-Widget _wrap(Widget child,
-    {required FakeAuthRepository auth, SignInHandover? handover}) {
+Widget _wrap(
+  Widget child, {
+  required FakeAuthRepository auth,
+  SignInHandover? handover,
+}) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
-      signInHandoverProvider.overrideWithValue(handover ?? FakeSignInHandover()),
-      onboardingStateRepositoryProvider.overrideWithValue(FakeOnboardingState()),
+      signInHandoverProvider.overrideWithValue(
+        handover ?? FakeSignInHandover(),
+      ),
+      onboardingStateRepositoryProvider.overrideWithValue(
+        FakeOnboardingState(),
+      ),
       initialOnboardingCompleteProvider.overrideWithValue(false),
     ],
     child: MaterialApp(home: child),
@@ -30,27 +38,32 @@ Widget _wrap(Widget child,
 }
 
 void main() {
-  testWidgets('welcome screen shows the product promise and a CTA',
-      (tester) async {
-    await tester
-        .pumpWidget(_wrap(const WelcomeScreen(), auth: FakeAuthRepository()));
+  testWidgets('welcome screen shows the product promise and a CTA', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const WelcomeScreen(), auth: FakeAuthRepository()),
+    );
     expect(find.text('Start Exploring'), findsOneWidget);
   });
 
   testWidgets('sign-in screen offers exactly one provider', (tester) async {
-    await tester
-        .pumpWidget(_wrap(const SignInScreen(), auth: FakeAuthRepository()));
+    await tester.pumpWidget(
+      _wrap(const SignInScreen(), auth: FakeAuthRepository()),
+    );
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.textContaining('Apple'), findsNothing);
     expect(find.textContaining('Email'), findsNothing);
   });
 
-  testWidgets('tapping sign in authenticates then runs the handover',
-      (tester) async {
+  testWidgets('tapping sign in authenticates then runs the handover', (
+    tester,
+  ) async {
     final auth = FakeAuthRepository(signInResult: _alice);
     final handover = FakeSignInHandover();
-    await tester
-        .pumpWidget(_wrap(const SignInScreen(), auth: auth, handover: handover));
+    await tester.pumpWidget(
+      _wrap(const SignInScreen(), auth: auth, handover: handover),
+    );
 
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
@@ -59,13 +72,15 @@ void main() {
     expect(handover.calls, [_alice]);
   });
 
-  testWidgets('a failed sign-in shows an error and does not run the handover',
-      (tester) async {
+  testWidgets('a failed sign-in shows an error and does not run the handover', (
+    tester,
+  ) async {
     // No signInResult, so the fake throws.
     final auth = FakeAuthRepository();
     final handover = FakeSignInHandover();
-    await tester
-        .pumpWidget(_wrap(const SignInScreen(), auth: auth, handover: handover));
+    await tester.pumpWidget(
+      _wrap(const SignInScreen(), auth: auth, handover: handover),
+    );
 
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();

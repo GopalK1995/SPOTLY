@@ -32,14 +32,14 @@ class BrokenTileProvider implements SpotlyTileProvider {
 // Animal carries no createdBy/createdAt: those columns live on the Drift
 // row, not the domain model. Verified against lib/shared/models/animal.dart.
 Animal _animal(String id, double lat, double lng) => Animal(
-      id: id,
-      name: 'Bruno',
-      speciesId: 's1',
-      photoUrl: 'assets/mock/dog.jpg',
-      approxLocation: GeoPoint(lat: lat, lng: lng),
-      lastSeenAt: DateTime(2026, 9, 1),
-      sightingCount: 3,
-    );
+  id: id,
+  name: 'Bruno',
+  speciesId: 's1',
+  photoUrl: 'assets/mock/dog.jpg',
+  approxLocation: GeoPoint(lat: lat, lng: lng),
+  lastSeenAt: DateTime(2026, 9, 1),
+  sightingCount: 3,
+);
 
 // a2 sits ~0.1 deg from centre (roughly 800 screen px at zoom 13) — far
 // enough apart that the view's greedy screen-distance clustering (default
@@ -47,25 +47,26 @@ Animal _animal(String id, double lat, double lng) => Animal(
 // (~28px apart) clustered into a single bubble, which hid both marker keys
 // and had nothing to do with the basemap failure this test targets.
 Widget _map(SpotlyTileProvider provider) => MaterialApp(
-      home: Scaffold(
-        body: SpotlyMapView(
-          centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
-          animals: [
-            _animal('a1', 12.9716, 77.5946),
-            _animal('a2', 13.0716, 77.6946),
-          ],
-          tileProvider: provider,
-          markerBuilder: (a) => Container(
-            key: ValueKey('marker-${a.id}'),
-            color: const Color(0xFF22C55E),
-          ),
-        ),
+  home: Scaffold(
+    body: SpotlyMapView(
+      centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
+      animals: [
+        _animal('a1', 12.9716, 77.5946),
+        _animal('a2', 13.0716, 77.6946),
+      ],
+      tileProvider: provider,
+      markerBuilder: (a) => Container(
+        key: ValueKey('marker-${a.id}'),
+        color: const Color(0xFF22C55E),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
-  testWidgets('markers still render when the style cannot load',
-      (tester) async {
+  testWidgets('markers still render when the style cannot load', (
+    tester,
+  ) async {
     await tester.pumpWidget(_map(const BrokenTileProvider('markers')));
     await tester.pumpAndSettle();
 
@@ -75,25 +76,31 @@ void main() {
     expect(find.byKey(const ValueKey('marker-a2')), findsOneWidget);
   });
 
-  testWidgets('a failed style does not throw into the widget tree',
-      (tester) async {
+  testWidgets('a failed style does not throw into the widget tree', (
+    tester,
+  ) async {
     await tester.pumpWidget(_map(const BrokenTileProvider('no-throw')));
     await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull,
-        reason: 'a missing basemap must not crash the Explore tab');
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'a missing basemap must not crash the Explore tab',
+    );
   });
 
-  testWidgets('the map still tells the user why it looks plain',
-      (tester) async {
+  testWidgets('the map still tells the user why it looks plain', (
+    tester,
+  ) async {
     await tester.pumpWidget(_map(const BrokenTileProvider('notice')));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Map imagery'), findsOneWidget);
   });
 
-  testWidgets('attribution is present even when the basemap failed',
-      (tester) async {
+  testWidgets('attribution is present even when the basemap failed', (
+    tester,
+  ) async {
     // ODbL applies to the data we still show; it is not conditional on the
     // basemap having rendered.
     await tester.pumpWidget(_map(const BrokenTileProvider('attribution')));

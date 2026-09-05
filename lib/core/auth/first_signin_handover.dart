@@ -19,9 +19,9 @@ class FirstSignInHandover implements SignInHandover {
 
   @override
   Future<void> run(SpotlyUser user) async {
-    final existing = await (_db.select(_db.users)
-          ..where((u) => u.id.equals(user.id)))
-        .getSingleOrNull();
+    final existing = await (_db.select(
+      _db.users,
+    )..where((u) => u.id.equals(user.id))).getSingleOrNull();
 
     // Already handed over on this device. Returning early — rather than
     // upserting — is what stops a later session restore from overwriting
@@ -29,12 +29,16 @@ class FirstSignInHandover implements SignInHandover {
     if (existing != null) return;
 
     await _db.transaction(() async {
-      await _db.into(_db.users).insert(UsersCompanion.insert(
-            id: user.id,
-            displayName: user.displayName,
-            profilePhoto: Value(user.photoUrl),
-            createdAt: user.createdAt,
-          ));
+      await _db
+          .into(_db.users)
+          .insert(
+            UsersCompanion.insert(
+              id: user.id,
+              displayName: user.displayName,
+              profilePhoto: Value(user.photoUrl),
+              createdAt: user.createdAt,
+            ),
+          );
 
       // Scoped to the placeholder owner rather than a blanket update, so a
       // second user signing in finds nothing left to claim.
@@ -42,7 +46,9 @@ class FirstSignInHandover implements SignInHandover {
             ..where((a) => a.createdBy.equals(seedOwnerId)))
           .write(AnimalsCompanion(createdBy: Value(user.id)));
 
-      await _db.into(_db.syncState).insertOnConflictUpdate(
+      await _db
+          .into(_db.syncState)
+          .insertOnConflictUpdate(
             SyncStateCompanion.insert(
               entity: 'seed_handover',
               lastSyncedAt: Value(DateTime.now()),

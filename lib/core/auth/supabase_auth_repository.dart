@@ -13,8 +13,9 @@ import '../../shared/repositories/auth_repository.dart';
 /// constrained by row-level security. The legacy `anonKey` parameter it
 /// replaces is deprecated in supabase_flutter.
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabasePublishableKey =
-    String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+const supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+);
 
 /// Redirect target registered in three places, which must all match exactly:
 /// the Android manifest's intent-filter, this constant, and Supabase ->

@@ -1,5 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:spotly/shared/models/geo_point.dart';
+
 import 'location_service.dart';
 
 class GeolocatorLocationService implements LocationService {
@@ -7,7 +8,8 @@ class GeolocatorLocationService implements LocationService {
   Future<bool> ensurePermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) return false;
     var p = await Geolocator.checkPermission();
-    if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+    if (p == LocationPermission.denied)
+      p = await Geolocator.requestPermission();
     return p == LocationPermission.always || p == LocationPermission.whileInUse;
   }
 

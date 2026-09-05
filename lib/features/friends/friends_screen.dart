@@ -13,7 +13,8 @@ class FriendsScreen extends StatelessWidget {
         child: EmptyState(
           icon: Icons.people_alt_rounded,
           title: 'Friends',
-          message: 'Coming soon — connect with friends and compare '
+          message:
+              'Coming soon — connect with friends and compare '
               'discoveries.',
         ),
       ),

@@ -12,19 +12,23 @@ import '../../shared/repositories/sign_in_handover.dart';
 /// is ever read without being filled, it fails loudly at startup rather than
 /// silently handing back a null.
 final authRepositoryProvider = Provider<AuthRepository>(
-    (ref) => throw UnimplementedError('overridden in main()'));
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
 final onboardingStateRepositoryProvider = Provider<OnboardingStateRepository>(
-    (ref) => throw UnimplementedError('overridden in main()'));
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
 final signInHandoverProvider = Provider<SignInHandover>(
-    (ref) => throw UnimplementedError('overridden in main()'));
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
 /// The onboarding flag as read from disk once at startup, so the router can
 /// make a synchronous redirect decision instead of awaiting a Future on
 /// every navigation.
 final initialOnboardingCompleteProvider = Provider<bool>(
-    (ref) => throw UnimplementedError('overridden in main()'));
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
 class OnboardingCompleteNotifier extends Notifier<bool> {
   @override
@@ -39,7 +43,8 @@ class OnboardingCompleteNotifier extends Notifier<bool> {
 
 final onboardingCompleteProvider =
     NotifierProvider<OnboardingCompleteNotifier, bool>(
-        OnboardingCompleteNotifier.new);
+      OnboardingCompleteNotifier.new,
+    );
 
 /// Sign-in plus the one-time handover, kept together so no screen has to
 /// remember to run the second half.
@@ -54,8 +59,9 @@ class SignInController {
   }
 }
 
-final signInControllerProvider = Provider<SignInController>((ref) =>
-    SignInController(
-      ref.watch(authRepositoryProvider),
-      ref.watch(signInHandoverProvider),
-    ));
+final signInControllerProvider = Provider<SignInController>(
+  (ref) => SignInController(
+    ref.watch(authRepositoryProvider),
+    ref.watch(signInHandoverProvider),
+  ),
+);

@@ -25,10 +25,10 @@ const _species = Species(
 );
 
 Widget _sheet({Species? species}) => MaterialApp(
-      home: Scaffold(
-        body: AnimalDetailSheet(animal: _animal, species: species),
-      ),
-    );
+  home: Scaffold(
+    body: AnimalDetailSheet(animal: _animal, species: species),
+  ),
+);
 
 void main() {
   testWidgets('leads with the animal, not the species', (tester) async {
@@ -39,13 +39,15 @@ void main() {
     expect(find.text('Slender Loris'), findsOneWidget);
   });
 
-  testWidgets('shows the rarity tier — the game mechanic the old sheet omitted',
-      (tester) async {
-    await tester.pumpWidget(_sheet(species: _species));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'shows the rarity tier — the game mechanic the old sheet omitted',
+    (tester) async {
+      await tester.pumpWidget(_sheet(species: _species));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Legendary'), findsOneWidget);
-  });
+      expect(find.text('Legendary'), findsOneWidget);
+    },
+  );
 
   testWidgets('shows sighting count and last seen', (tester) async {
     await tester.pumpWidget(_sheet(species: _species));
@@ -66,9 +68,11 @@ void main() {
       lastSeenAt: DateTime(2026, 8, 30),
       sightingCount: 1,
     );
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: AnimalDetailSheet(animal: once, species: null)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: AnimalDetailSheet(animal: once, species: null)),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('sighting'), findsOneWidget);

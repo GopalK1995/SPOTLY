@@ -6,6 +6,7 @@ import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/main.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
+
 import 'fakes/fake_animal_repository.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_location_service.dart';
@@ -26,31 +27,36 @@ final _alice = SpotlyUser(
 );
 
 Widget _app(FakeOnboardingState flag) => ProviderScope(
-      overrides: [
-        animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
-        locationServiceProvider
-            .overrideWithValue(FakeLocationService(granted: true)),
-        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
-        authRepositoryProvider
-            .overrideWithValue(FakeAuthRepository(initialUser: _alice)),
-        signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
-        onboardingStateRepositoryProvider.overrideWithValue(flag),
-        initialOnboardingCompleteProvider.overrideWithValue(false),
-      ],
-      child: const SpotlyApp(),
-    );
+  overrides: [
+    animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
+    locationServiceProvider.overrideWithValue(
+      FakeLocationService(granted: true),
+    ),
+    tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+    authRepositoryProvider.overrideWithValue(
+      FakeAuthRepository(initialUser: _alice),
+    ),
+    signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
+    onboardingStateRepositoryProvider.overrideWithValue(flag),
+    initialOnboardingCompleteProvider.overrideWithValue(false),
+  ],
+  child: const SpotlyApp(),
+);
 
 void main() {
-  testWidgets('a signed-in user with onboarding incomplete starts at location',
-      (tester) async {
-    await tester.pumpWidget(_app(FakeOnboardingState()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'a signed-in user with onboarding incomplete starts at location',
+    (tester) async {
+      await tester.pumpWidget(_app(FakeOnboardingState()));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Enable location'), findsOneWidget);
-  });
+      expect(find.text('Enable location'), findsOneWidget);
+    },
+  );
 
-  testWidgets('completing the profile step lands on the app shell',
-      (tester) async {
+  testWidgets('completing the profile step lands on the app shell', (
+    tester,
+  ) async {
     final flag = FakeOnboardingState();
     await tester.pumpWidget(_app(flag));
     await tester.pumpAndSettle();
@@ -68,7 +74,10 @@ void main() {
     // The flag is persisted...
     expect(await flag.isComplete(), isTrue);
     // ...and, the part that was broken, the router actually moves on.
-    expect(find.byType(NavigationBar), findsOneWidget,
-        reason: 'onboarding completed but the router never redirected');
+    expect(
+      find.byType(NavigationBar),
+      findsOneWidget,
+      reason: 'onboarding completed but the router never redirected',
+    );
   });
 }

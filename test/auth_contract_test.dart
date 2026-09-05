@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
+
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_onboarding_state.dart';
 
@@ -28,19 +29,21 @@ void main() {
     expect(auth.currentUser, _alice);
   });
 
-  test('authStateChanges emits the user on sign in and null on sign out',
-      () async {
-    final auth = FakeAuthRepository(signInResult: _alice);
-    final emitted = <SpotlyUser?>[];
-    final sub = auth.authStateChanges().listen(emitted.add);
+  test(
+    'authStateChanges emits the user on sign in and null on sign out',
+    () async {
+      final auth = FakeAuthRepository(signInResult: _alice);
+      final emitted = <SpotlyUser?>[];
+      final sub = auth.authStateChanges().listen(emitted.add);
 
-    await auth.signInWithGoogle();
-    await auth.signOut();
-    await Future<void>.delayed(Duration.zero);
-    await sub.cancel();
+      await auth.signInWithGoogle();
+      await auth.signOut();
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
 
-    expect(emitted, [_alice, null]);
-  });
+      expect(emitted, [_alice, null]);
+    },
+  );
 
   test('signOut clears currentUser', () async {
     final auth = FakeAuthRepository(initialUser: _alice);

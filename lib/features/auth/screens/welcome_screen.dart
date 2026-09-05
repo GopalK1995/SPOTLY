@@ -12,7 +12,8 @@ class WelcomeScreen extends StatelessWidget {
       step: 1,
       icon: Icons.explore,
       title: 'Every street is a field guide',
-      body: 'Spot an animal, photograph it, and put it on the map. '
+      body:
+          'Spot an animal, photograph it, and put it on the map. '
           'Someone else will find it tomorrow and confirm your sighting.',
       action: FilledButton(
         onPressed: () => context.go('/signin'),

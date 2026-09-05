@@ -13,7 +13,8 @@ class DiscoveriesScreen extends StatelessWidget {
         child: EmptyState(
           icon: Icons.collections_bookmark_rounded,
           title: 'Discoveries',
-          message: 'Coming soon — every animal you\'ve spotted will show up '
+          message:
+              'Coming soon — every animal you\'ve spotted will show up '
               'here.',
         ),
       ),

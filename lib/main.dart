@@ -22,7 +22,9 @@ Future<void> main() async {
   // Restores any persisted session before the first frame, so the router's
   // very first redirect already knows whether we are signed in.
   await Supabase.initialize(
-      url: supabaseUrl, publishableKey: supabasePublishableKey);
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  );
 
   final db = AppDatabase();
   await seedIfEmpty(db);
@@ -31,19 +33,22 @@ Future<void> main() async {
   final onboarding = PrefsOnboardingState(prefs);
   final onboardingDone = await onboarding.isComplete();
 
-  runApp(ProviderScope(
-    overrides: [
-      animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
-      locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
-      tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
-      authRepositoryProvider
-          .overrideWithValue(SupabaseAuthRepository(Supabase.instance.client)),
-      signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),
-      onboardingStateRepositoryProvider.overrideWithValue(onboarding),
-      initialOnboardingCompleteProvider.overrideWithValue(onboardingDone),
-    ],
-    child: const SpotlyApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+        locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
+        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+        authRepositoryProvider.overrideWithValue(
+          SupabaseAuthRepository(Supabase.instance.client),
+        ),
+        signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),
+        onboardingStateRepositoryProvider.overrideWithValue(onboarding),
+        initialOnboardingCompleteProvider.overrideWithValue(onboardingDone),
+      ],
+      child: const SpotlyApp(),
+    ),
+  );
 }
 
 /// Spotly's root widget: themes the app and hands routing to

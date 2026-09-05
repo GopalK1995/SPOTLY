@@ -7,25 +7,28 @@ import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/features/explore/explore_screen.dart';
 import 'package:spotly/features/explore/widgets/recentre_button.dart';
 import 'package:spotly/shared/models/geo_point.dart';
+
 import 'fakes/fake_animal_repository.dart';
 import 'fakes/fake_location_service.dart';
 
 Widget _screen({required bool locationGranted}) => ProviderScope(
-      overrides: [
-        animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
-        locationServiceProvider.overrideWithValue(FakeLocationService(
-          granted: locationGranted,
-          position: const GeoPoint(lat: 12.9716, lng: 77.5946),
-        )),
-        tileProviderProvider
-            .overrideWithValue(const OpenFreeMapTileProvider()),
-      ],
-      child: const MaterialApp(home: ExploreScreen()),
-    );
+  overrides: [
+    animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
+    locationServiceProvider.overrideWithValue(
+      FakeLocationService(
+        granted: locationGranted,
+        position: const GeoPoint(lat: 12.9716, lng: 77.5946),
+      ),
+    ),
+    tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+  ],
+  child: const MaterialApp(home: ExploreScreen()),
+);
 
 void main() {
-  testWidgets('map runs edge to edge, not inset under the status bar',
-      (tester) async {
+  testWidgets('map runs edge to edge, not inset under the status bar', (
+    tester,
+  ) async {
     await tester.pumpWidget(_screen(locationGranted: true));
     await tester.pumpAndSettle();
 
@@ -60,19 +63,25 @@ void main() {
     expect(find.byType(RecentreButton), findsNothing);
   });
 
-  testWidgets('errors are written for people, not for stack traces',
-      (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        animalRepositoryProvider
-            .overrideWithValue(ThrowingAnimalRepository()),
-        locationServiceProvider
-            .overrideWithValue(FakeLocationService(granted: false)),
-        tileProviderProvider
-            .overrideWithValue(const OpenFreeMapTileProvider()),
-      ],
-      child: const MaterialApp(home: ExploreScreen()),
-    ));
+  testWidgets('errors are written for people, not for stack traces', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          animalRepositoryProvider.overrideWithValue(
+            ThrowingAnimalRepository(),
+          ),
+          locationServiceProvider.overrideWithValue(
+            FakeLocationService(granted: false),
+          ),
+          tileProviderProvider.overrideWithValue(
+            const OpenFreeMapTileProvider(),
+          ),
+        ],
+        child: const MaterialApp(home: ExploreScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // The old screen rendered 'Could not load the map: $error', which shows

@@ -9,6 +9,7 @@ import 'package:spotly/features/auth/screens/profile_setup_screen.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/shared/models/geo_point.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
+
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_location_service.dart';
 import 'fakes/fake_onboarding_state.dart';
@@ -32,25 +33,32 @@ Widget _wrap(
     routes: [
       GoRoute(path: '/start', builder: (_, _) => child),
       GoRoute(
-          path: '/onboarding/camera', builder: (_, _) => const CameraScreen()),
+        path: '/onboarding/camera',
+        builder: (_, _) => const CameraScreen(),
+      ),
       GoRoute(
-          path: '/onboarding/profile',
-          builder: (_, _) => const ProfileSetupScreen()),
+        path: '/onboarding/profile',
+        builder: (_, _) => const ProfileSetupScreen(),
+      ),
       GoRoute(path: '/explore', builder: (_, _) => const Text('explore')),
     ],
   );
 
   return ProviderScope(
     overrides: [
-      authRepositoryProvider
-          .overrideWithValue(FakeAuthRepository(initialUser: _alice)),
-      onboardingStateRepositoryProvider
-          .overrideWithValue(flag ?? FakeOnboardingState()),
+      authRepositoryProvider.overrideWithValue(
+        FakeAuthRepository(initialUser: _alice),
+      ),
+      onboardingStateRepositoryProvider.overrideWithValue(
+        flag ?? FakeOnboardingState(),
+      ),
       initialOnboardingCompleteProvider.overrideWithValue(false),
-      locationServiceProvider.overrideWithValue(FakeLocationService(
-        granted: locationGranted,
-        position: const GeoPoint(lat: 12.9716, lng: 77.5946),
-      )),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(
+          granted: locationGranted,
+          position: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        ),
+      ),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -58,8 +66,9 @@ Widget _wrap(
 
 void main() {
   testWidgets('granting location advances to the camera step', (tester) async {
-    await tester
-        .pumpWidget(_wrap(const LocationScreen(), locationGranted: true));
+    await tester.pumpWidget(
+      _wrap(const LocationScreen(), locationGranted: true),
+    );
 
     await tester.tap(find.text('Enable location'));
     await tester.pumpAndSettle();
@@ -67,9 +76,12 @@ void main() {
     expect(find.text('Your camera is the field notebook'), findsOneWidget);
   });
 
-  testWidgets('denying location explains rather than dead-ends', (tester) async {
-    await tester
-        .pumpWidget(_wrap(const LocationScreen(), locationGranted: false));
+  testWidgets('denying location explains rather than dead-ends', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const LocationScreen(), locationGranted: false),
+    );
 
     await tester.tap(find.text('Enable location'));
     await tester.pumpAndSettle();
@@ -77,28 +89,33 @@ void main() {
     expect(find.textContaining('Settings'), findsOneWidget);
   });
 
-  testWidgets('camera screen requests nothing and can be skipped',
-      (tester) async {
+  testWidgets('camera screen requests nothing and can be skipped', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap(const CameraScreen(), locationGranted: true));
 
     expect(find.text('Maybe later'), findsOneWidget);
     expect(find.text('Sounds good'), findsOneWidget);
   });
 
-  testWidgets('profile pre-fills the name from the signed-in user',
-      (tester) async {
-    await tester
-        .pumpWidget(_wrap(const ProfileSetupScreen(), locationGranted: true));
+  testWidgets('profile pre-fills the name from the signed-in user', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const ProfileSetupScreen(), locationGranted: true),
+    );
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(TextField, 'Alice'), findsOneWidget);
   });
 
-  testWidgets('finishing the profile persists the onboarding flag',
-      (tester) async {
+  testWidgets('finishing the profile persists the onboarding flag', (
+    tester,
+  ) async {
     final flag = FakeOnboardingState();
-    await tester.pumpWidget(_wrap(const ProfileSetupScreen(),
-        locationGranted: true, flag: flag));
+    await tester.pumpWidget(
+      _wrap(const ProfileSetupScreen(), locationGranted: true, flag: flag),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start spotting'));
@@ -109,8 +126,9 @@ void main() {
 
   testWidgets('an empty name cannot finish onboarding', (tester) async {
     final flag = FakeOnboardingState();
-    await tester.pumpWidget(_wrap(const ProfileSetupScreen(),
-        locationGranted: true, flag: flag));
+    await tester.pumpWidget(
+      _wrap(const ProfileSetupScreen(), locationGranted: true, flag: flag),
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), '   ');
