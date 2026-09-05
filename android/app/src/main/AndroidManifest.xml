@@ -2,6 +2,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Phase 1 deliberately deferred *requesting* this to first use, which
+         is now. The camera plugin prompts on initialize(), so no separate
+         permission-handler package is needed. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="spotly"
         android:name="${applicationName}"
