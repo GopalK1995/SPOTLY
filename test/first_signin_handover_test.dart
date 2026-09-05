@@ -23,11 +23,14 @@ void main() {
     final db = await _seededDb();
     await FirstSignInHandover(db).run(_alice);
 
-    final users = await db.select(db.users).get();
-    expect(users, hasLength(1));
-    expect(users.single.id, 'sb-uuid-1');
-    expect(users.single.displayName, 'Alice');
-    expect(users.single.profilePhoto, 'https://example.com/a.jpg');
+    // Not "users has length 1" any more: Phase 4's backfill writes four
+    // invented discoverers before anyone signs in. What matters is that the
+    // real user's row is there and correct.
+    final me = await (db.select(
+      db.users,
+    )..where((u) => u.id.equals('sb-uuid-1'))).getSingle();
+    expect(me.displayName, 'Alice');
+    expect(me.profilePhoto, 'https://example.com/a.jpg');
 
     await db.close();
   });
@@ -43,6 +46,27 @@ void main() {
       animals.any((a) => a.createdBy == FirstSignInHandover.seedOwnerId),
       isFalse,
     );
+
+    await db.close();
+  });
+
+  test('the handover also reassigns seeded sightings', () async {
+    // seedIfEmpty runs before sign-in, so each animal's backfilled discovery
+    // is attributed to the placeholder owner. Reassigning animals but not
+    // sightings would leave the card's "first discovered by" pointing at a
+    // user row that never existed.
+    final db = await _seededDb();
+    await FirstSignInHandover(db).run(_alice);
+
+    final orphaned = await (db.select(
+      db.sightings,
+    )..where((s) => s.userId.equals(FirstSignInHandover.seedOwnerId))).get();
+    expect(orphaned, isEmpty);
+
+    final mine = await (db.select(
+      db.sightings,
+    )..where((s) => s.userId.equals('sb-uuid-1'))).get();
+    expect(mine, hasLength(30), reason: 'one discovery per seeded animal');
 
     await db.close();
   });
@@ -81,10 +105,16 @@ void main() {
         ),
       );
 
-      final users = await db.select(db.users).get();
-      expect(users, hasLength(1));
-      expect(users.single.displayName, 'Alice');
-      expect(users.single.createdAt, DateTime(2026, 8, 24));
+      // Scoped to this account: Phase 4's backfill writes four invented
+      // discoverers, so a bare row count no longer says anything about
+      // duplication. The createdAt and displayName assertions are the ones
+      // that fail if the guard is "simplified" into an upsert.
+      final mine = await (db.select(
+        db.users,
+      )..where((u) => u.id.equals('sb-uuid-1'))).get();
+      expect(mine, hasLength(1));
+      expect(mine.single.displayName, 'Alice');
+      expect(mine.single.createdAt, DateTime(2026, 8, 24));
 
       await db.close();
     },

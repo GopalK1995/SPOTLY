@@ -60,6 +60,30 @@ const _names = [
   'Dusty',
 ];
 
+/// Invented discoverers, so an animal's journey reads like PRD §17's
+/// "Bruno's Journey" rather than a single line.
+///
+/// The `seed-` prefix is load-bearing: it is how Phase 8 will exclude invented
+/// people from sync. Nothing else marks them.
+const _seedUsers = [
+  ('seed-u-arun', 'Arun'),
+  ('seed-u-priya', 'Priya'),
+  ('seed-u-rahul', 'Rahul'),
+  ('seed-u-meera', 'Meera'),
+];
+
+/// Health states drawn for backfilled sightings, weighted toward healthy so
+/// the card's observation bars do not read as an emergency on every animal.
+const _weightedHealth = [
+  'healthy',
+  'healthy',
+  'healthy',
+  'healthy',
+  'needsAttention',
+  'injured',
+  'notSure',
+];
+
 Future<void> seedIfEmpty(AppDatabase db) async {
   // Species are reconciled on every launch, NOT guarded by the emptiness
   // check below. Guarding them would mean anyone who installed before a new
@@ -95,6 +119,16 @@ Future<void> seedIfEmpty(AppDatabase db) async {
 
   final rnd = Random(20260823);
   final now = DateTime(2026, 8, 23);
+
+  // How long each animal's journey is. Drawn here, in the same sequence
+  // position the old `sightingCount` column occupied, so the seeded dataset
+  // stays byte-identical to the one screenshots were taken against.
+  //
+  // The column itself is no longer written: `sightingCount` is derived from
+  // the sightings table now, and a second copy of the same fact is exactly
+  // what Phase 4 exists to remove.
+  final journeyLengths = <int>[];
+
   await db.batch((b) {
     for (var i = 0; i < 30; i++) {
       final sp = _species[rnd.nextInt(_species.length)];
@@ -110,9 +144,63 @@ Future<void> seedIfEmpty(AppDatabase db) async {
           approxLng: 77.5946 + (rnd.nextDouble() - 0.5) * 0.09,
           lastSeenAt: now.subtract(Duration(hours: rnd.nextInt(240))),
           createdAt: now,
-          sightingCount: Value(1 + rnd.nextInt(6)),
         ),
+      );
+      journeyLengths.add(1 + rnd.nextInt(6));
+    }
+  });
+
+  await db.batch((b) {
+    for (final (id, name) in _seedUsers) {
+      b.insert(
+        db.users,
+        UsersCompanion.insert(id: id, displayName: name, createdAt: now),
       );
     }
   });
+
+  // A journey per animal. The first sighting is the discovery itself,
+  // attributed to the placeholder owner that Phase 1's handover reassigns to
+  // the real user on first sign-in -- which is why that handover had to learn
+  // about sightings. The rest are other people finding it later.
+  await db.batch((b) {
+    for (var i = 0; i < 30; i++) {
+      final animalId = 'a${i + 1}';
+      final total = journeyLengths[i];
+
+      for (var n = 0; n < total; n++) {
+        // Spaced three days apart and running up to `now`, so a journey reads
+        // as a history rather than a pile of identical dates.
+        final observedAt = now.subtract(Duration(days: (total - n) * 3));
+        b.insert(
+          db.sightings,
+          SightingsCompanion.insert(
+            id: 'seed-sig-$animalId-$n',
+            animalId: animalId,
+            userId: n == 0 ? 'u1' : _seedUsers[rnd.nextInt(4)].$1,
+            lat: 12.9716 + (rnd.nextDouble() - 0.5) * 0.09,
+            lng: 77.5946 + (rnd.nextDouble() - 0.5) * 0.09,
+            healthObservation: Value(
+              _weightedHealth[rnd.nextInt(_weightedHealth.length)],
+            ),
+            // The discovery note becomes the card's characteristics bullets.
+            notes: n == 0
+                ? const Value('brown coat, alert eyes')
+                : const Value.absent(),
+            observedAt: observedAt,
+            createdAt: observedAt,
+          ),
+        );
+      }
+    }
+  });
+
+  await db
+      .into(db.syncState)
+      .insertOnConflictUpdate(
+        SyncStateCompanion.insert(
+          entity: 'seed_backfill',
+          lastSyncedAt: Value(DateTime.now()),
+        ),
+      );
 }
