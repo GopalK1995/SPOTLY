@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:spotly/shared/models/animal.dart';
+import 'package:spotly/shared/models/animal_profile.dart';
 import 'package:spotly/shared/models/geo_point.dart';
+import 'package:spotly/shared/models/health_observation.dart';
 import 'package:spotly/shared/models/rarity_tier.dart';
 import 'package:spotly/shared/models/sighting.dart';
 import 'package:spotly/shared/models/species.dart';
@@ -35,7 +37,12 @@ class DriftAnimalRepository implements AnimalRepository {
     final r = await (_db.select(
       _db.animals,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    return r == null ? null : _toModel(r);
+    if (r == null) return null;
+
+    final sightings = await (_db.select(
+      _db.sightings,
+    )..where((s) => s.animalId.equals(id))).get();
+    return _toModel(r, sightings.length);
   }
 
   @override
@@ -44,10 +51,63 @@ class DriftAnimalRepository implements AnimalRepository {
     required double radiusMetres,
   }) async {
     final rows = await _db.select(_db.animals).get();
+    final counts = await _sightingCounts();
     return rows
-        .map(_toModel)
+        .map((r) => _toModel(r, counts[r.id] ?? 0))
         .where((a) => _metres(centre, a.approxLocation) <= radiusMetres)
         .toList();
+  }
+
+  @override
+  Future<AnimalProfile?> profile(String animalId) async {
+    final row = await (_db.select(
+      _db.animals,
+    )..where((a) => a.id.equals(animalId))).getSingleOrNull();
+    if (row == null) return null;
+
+    final sightings =
+        await (_db.select(_db.sightings)
+              ..where((s) => s.animalId.equals(animalId))
+              ..orderBy([(s) => OrderingTerm.asc(s.observedAt)]))
+            .get();
+
+    // One query for every observer, rather than one per sighting.
+    final names = {
+      for (final u in await _db.select(_db.users).get()) u.id: u.displayName,
+    };
+
+    final journey = sightings
+        .map(
+          (s) => JourneyEntry(
+            sighting: _toSighting(s),
+            // An id can outlive its user row -- sightings.userId has no
+            // foreign key, and Phase 1's handover rewrote ownership once
+            // already. A missing name must not take the card down.
+            observerName: names[s.userId] ?? 'Someone',
+          ),
+        )
+        .toList();
+
+    // Every state present, including zeroes, so the card renders a full row.
+    final observations = {for (final o in HealthObservation.values) o: 0};
+    for (final s in sightings) {
+      final o = _health(s.healthObservation);
+      observations[o] = observations[o]! + 1;
+    }
+
+    Species? species;
+    for (final sp in await allSpecies()) {
+      if (sp.id == row.speciesId) species = sp;
+    }
+
+    return AnimalProfile(
+      animal: _toModel(row, sightings.length),
+      species: species,
+      journey: journey,
+      discovererCount: sightings.map((s) => s.userId).toSet().length,
+      observations: observations,
+      characteristics: _characteristics(sightings),
+    );
   }
 
   @override
@@ -71,7 +131,9 @@ class DriftAnimalRepository implements AnimalRepository {
               approxLng: animal.approxLocation.lng,
               lastSeenAt: animal.lastSeenAt,
               createdAt: DateTime.now(),
-              sightingCount: Value(animal.sightingCount),
+              // sightingCount is deliberately not written. It is derived from
+              // the sightings table now, and a second copy of the same fact is
+              // exactly what this phase exists to remove.
             ),
           );
 
@@ -94,14 +156,69 @@ class DriftAnimalRepository implements AnimalRepository {
     });
   }
 
-  Animal _toModel(AnimalRow r) => Animal(
+  Animal _toModel(AnimalRow r, int sightingCount) => Animal(
     id: r.id,
     name: r.name,
     speciesId: r.speciesId,
     approxLocation: GeoPoint(lat: r.approxLat, lng: r.approxLng),
     photoUrl: r.primaryPhoto,
-    sightingCount: r.sightingCount,
+    sightingCount: sightingCount,
     lastSeenAt: r.lastSeenAt,
+  );
+
+  /// One grouped pass for the whole map, rather than a count query per animal.
+  ///
+  /// The stored `animals.sightingCount` column is no longer read anywhere: it
+  /// claimed 100 sightings against 1 real row before this phase. It stays in
+  /// the schema unread rather than forcing a migration for a dead value.
+  Future<Map<String, int>> _sightingCounts() async {
+    final counts = <String, int>{};
+    for (final s in await _db.select(_db.sightings).get()) {
+      counts[s.animalId] = (counts[s.animalId] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// PRD §12 shows characteristics as bullets; Phase 3 captured one free-text
+  /// field hinted as "brown coat, bent left ear, blue collar". Splitting that
+  /// on commas reads exactly as §12 shows, from data that already exists.
+  ///
+  /// The discovery note, not the newest — characteristics describe the animal,
+  /// and the first observer is the one who described it.
+  static List<String> _characteristics(List<SightingRow> sightings) {
+    for (final s in sightings) {
+      final note = s.notes;
+      if (note == null || note.trim().isEmpty) continue;
+      return note
+          .split(',')
+          .map((c) => c.trim())
+          .where((c) => c.isNotEmpty)
+          .toList();
+    }
+    return const [];
+  }
+
+  /// `package:collection`'s `firstWhereOrNull` would be the obvious tool here,
+  /// but it is not a declared dependency and importing it directly trips
+  /// `depend_on_referenced_packages` — the lint that already bit Phase 1.
+  static HealthObservation _health(String? stored) {
+    for (final v in HealthObservation.values) {
+      if (v.name == stored) return v;
+    }
+    // A row written before §14's states settled, or by a future version.
+    // `notSure` is the honest reading of "we do not know".
+    return HealthObservation.notSure;
+  }
+
+  Sighting _toSighting(SightingRow r) => Sighting(
+    id: r.id,
+    animalId: r.animalId,
+    userId: r.userId,
+    photoPath: r.photo,
+    location: GeoPoint(lat: r.lat, lng: r.lng),
+    health: _health(r.healthObservation),
+    note: r.notes,
+    observedAt: r.observedAt,
   );
 
   static double _metres(GeoPoint a, GeoPoint b) {

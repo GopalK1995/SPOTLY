@@ -531,9 +531,13 @@ In `test/fakes/fake_animal_repository.dart`, add to both fakes:
 - [ ] **Step 8: Run the tests**
 
 Run: `flutter test test/animal_profile_test.dart`
-Expected: 7 pass, and **"sightingCount agrees with the journey" FAILS** — the seeded animals still claim 1–6 sightings with none recorded. That failure is the phase's whole premise, and Task 2 fixes it.
+Expected: all pass.
 
-Do not weaken that test to make it pass.
+**Corrected during execution.** The plan expected a red test here — "sightingCount agrees with the journey" — on the theory that the seeded count would still disagree. It does not, because Step 6 makes `nearby()` derive the count too, so the assertion compares two derived numbers and passes no matter what either one does. A tautology, not a check.
+
+Replaced with two tests that compare the reported count against **raw sighting rows**, which is independent of the code path: "the map count is the number of sighting rows, not the stored column", and "byId reports the same count as the map does". Both were mutation-checked by reverting `_toModel` to read `r.sightingCount`; both fail.
+
+The empty-journey problem the red test was meant to signal is real, and Task 2 still fixes it — it is caught there by "every seeded animal gets a journey".
 
 - [ ] **Step 9: Commit**
 
@@ -544,8 +548,6 @@ Expected: clean.
 git add -A
 git commit -m "feat(animal): AnimalProfile and a derived sightings count"
 ```
-
-The suite is red on one test at this point, deliberately. Note it in the commit message.
 
 ---
 
@@ -791,9 +793,9 @@ Update the class doc comment to say it reassigns both.
 - [ ] **Step 5: Run everything**
 
 Run: `flutter test`
-Expected: all green — including Task 1's `sightingCount agrees with the journey`, which was deliberately red until now, and all six original handover tests.
+Expected: all green, including all six handover tests.
 
-If that test is still red, the counts and the journeys disagree: fix the generation, not the test.
+"every seeded animal gets a journey" is the one that was failing; if it still fails, the backfill is not running — check it sits after the early return but is actually reached on a fresh database.
 
 - [ ] **Step 6: Mutation-check the seed marking**
 

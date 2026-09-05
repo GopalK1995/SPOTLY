@@ -1,4 +1,5 @@
 import 'package:spotly/shared/models/animal.dart';
+import 'package:spotly/shared/models/animal_profile.dart';
 import 'package:spotly/shared/models/geo_point.dart';
 import 'package:spotly/shared/models/sighting.dart';
 import 'package:spotly/shared/models/species.dart';
@@ -33,6 +34,13 @@ class FakeAnimalRepository implements AnimalRepository {
     required Animal animal,
     required Sighting sighting,
   }) async => published.add((animal: animal, sighting: sighting));
+
+  /// Profiles the test supplies. Keyed by animal id; an id with no entry
+  /// behaves like an animal that does not exist.
+  final profiles = <String, AnimalProfile>{};
+
+  @override
+  Future<AnimalProfile?> profile(String animalId) async => profiles[animalId];
 }
 
 /// Fails every call, for exercising the Explore screen's error state.
@@ -51,4 +59,7 @@ class ThrowingAnimalRepository implements AnimalRepository {
     required Animal animal,
     required Sighting sighting,
   }) async => throw Exception('no database');
+  @override
+  Future<AnimalProfile?> profile(String animalId) async =>
+      throw Exception('no database');
 }
