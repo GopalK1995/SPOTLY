@@ -1,25 +1,78 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_colors.dart';
+import '../features/auth/auth_providers.dart';
+import '../features/auth/screens/camera_screen.dart';
+import '../features/auth/screens/location_screen.dart';
+import '../features/auth/screens/profile_setup_screen.dart';
+import '../features/auth/screens/sign_in_screen.dart';
+import '../features/auth/screens/splash_screen.dart';
+import '../features/auth/screens/welcome_screen.dart';
 import '../features/discoveries/discoveries_screen.dart';
 import '../features/explore/explore_screen.dart';
 import '../features/friends/friends_screen.dart';
 import '../features/profile/profile_screen.dart';
+import 'go_router_refresh_stream.dart';
 
 /// Root navigator key, kept outside the router so it survives rebuilds.
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Where to send someone, given who they are and where they are heading.
+///
+/// Returns null to allow the navigation. Pure and synchronous, and kept
+/// outside [appRouterProvider] so it can be tested without pumping a
+/// widget. The onboarding flag is loaded once at startup rather than
+/// awaited here, because an async redirect runs on every navigation.
+String? authRedirect({
+  required bool signedIn,
+  required bool onboardingDone,
+  required String location,
+}) {
+  const preAuth = {'/welcome', '/signin'};
+  final inOnboarding = location.startsWith('/onboarding');
+
+  if (!signedIn) return preAuth.contains(location) ? null : '/welcome';
+  if (!onboardingDone) return inOnboarding ? null : '/onboarding/location';
+  return (inOnboarding || preAuth.contains(location) || location == '/splash')
+      ? '/explore'
+      : null;
+}
 
 /// Spotly's top-level router.
 ///
 /// Four bottom-nav tabs live inside a [StatefulShellRoute.indexedStack] so
 /// each tab keeps its own navigation stack and scroll/state position when
-/// switching away and back. Explore opens by default.
-final appRouter = GoRouter(
-  navigatorKey: _rootNavigatorKey,
-  initialLocation: '/explore',
-  routes: [
-    StatefulShellRoute.indexedStack(
+/// switching away and back.
+///
+/// Opens on `/splash` rather than `/explore` so the first frame is never a
+/// flash of the map before the redirect resolves.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/splash',
+    refreshListenable: GoRouterRefreshStream(auth.authStateChanges()),
+    redirect: (context, state) => authRedirect(
+      signedIn: auth.currentUser != null,
+      onboardingDone: ref.read(onboardingCompleteProvider),
+      location: state.matchedLocation,
+    ),
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: '/signin', builder: (_, _) => const SignInScreen()),
+      GoRoute(
+          path: '/onboarding/location',
+          builder: (_, _) => const LocationScreen()),
+      GoRoute(
+          path: '/onboarding/camera', builder: (_, _) => const CameraScreen()),
+      GoRoute(
+          path: '/onboarding/profile',
+          builder: (_, _) => const ProfileSetupScreen()),
+      StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           _AppShell(navigationShell: navigationShell),
       branches: [
@@ -57,8 +110,9 @@ final appRouter = GoRouter(
         ),
       ],
     ),
-  ],
-);
+    ],
+  );
+});
 
 /// The persistent app chrome: the current tab's content plus the bottom
 /// [NavigationBar] used to switch between the four branches.

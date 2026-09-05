@@ -8,6 +8,7 @@ import 'package:spotly/shared/models/spotly_user.dart';
 import 'package:spotly/shared/repositories/sign_in_handover.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_onboarding_state.dart';
+import 'fakes/fake_sign_in_handover.dart';
 
 final _alice = SpotlyUser(
   id: 'sb-uuid-1',
@@ -15,18 +16,12 @@ final _alice = SpotlyUser(
   createdAt: DateTime(2026, 8, 24),
 );
 
-class RecordingHandover implements SignInHandover {
-  final calls = <SpotlyUser>[];
-  @override
-  Future<void> run(SpotlyUser user) async => calls.add(user);
-}
-
 Widget _wrap(Widget child,
     {required FakeAuthRepository auth, SignInHandover? handover}) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
-      signInHandoverProvider.overrideWithValue(handover ?? RecordingHandover()),
+      signInHandoverProvider.overrideWithValue(handover ?? FakeSignInHandover()),
       onboardingStateRepositoryProvider.overrideWithValue(FakeOnboardingState()),
       initialOnboardingCompleteProvider.overrideWithValue(false),
     ],
@@ -53,7 +48,7 @@ void main() {
   testWidgets('tapping sign in authenticates then runs the handover',
       (tester) async {
     final auth = FakeAuthRepository(signInResult: _alice);
-    final handover = RecordingHandover();
+    final handover = FakeSignInHandover();
     await tester
         .pumpWidget(_wrap(const SignInScreen(), auth: auth, handover: handover));
 
@@ -68,7 +63,7 @@ void main() {
       (tester) async {
     // No signInResult, so the fake throws.
     final auth = FakeAuthRepository();
-    final handover = RecordingHandover();
+    final handover = FakeSignInHandover();
     await tester
         .pumpWidget(_wrap(const SignInScreen(), auth: auth, handover: handover));
 

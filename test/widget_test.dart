@@ -9,11 +9,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spotly/core/maps/protomaps_tile_provider.dart';
+import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/main.dart';
+import 'package:spotly/shared/models/spotly_user.dart';
 
 import 'fakes/fake_animal_repository.dart';
+import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_location_service.dart';
+import 'fakes/fake_onboarding_state.dart';
+import 'fakes/fake_sign_in_handover.dart';
 
 void main() {
   testWidgets('SpotlyApp boots and shows the bottom navigation bar',
@@ -23,6 +28,17 @@ void main() {
         animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
         locationServiceProvider.overrideWithValue(FakeLocationService(granted: false)),
         tileProviderProvider.overrideWithValue(const ProtomapsTileProvider()),
+        // Signed in and past onboarding, so the router's redirect lands on
+        // the shell. Without these the auth provider slots throw.
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository(
+            initialUser: SpotlyUser(
+                id: 'u-test',
+                displayName: 'Tester',
+                createdAt: DateTime(2026, 8, 24)))),
+        signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
+        onboardingStateRepositoryProvider
+            .overrideWithValue(FakeOnboardingState(complete: true)),
+        initialOnboardingCompleteProvider.overrideWithValue(true),
       ],
       child: const SpotlyApp(),
     ));

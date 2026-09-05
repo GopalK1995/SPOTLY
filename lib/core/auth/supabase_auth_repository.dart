@@ -8,11 +8,13 @@ import '../../shared/repositories/auth_repository.dart';
 ///
 ///   flutter run --dart-define-from-file=env.json
 ///
-/// `env.json` sits at the repo root and is gitignored. SUPABASE_ANON_KEY
-/// holds the *publishable* key (`sb_publishable_...`), which is designed to
-/// ship inside the client and is constrained by row-level security.
+/// `env.json` sits at the repo root and is gitignored. The publishable key
+/// (`sb_publishable_...`) is designed to ship inside the client and is
+/// constrained by row-level security. The legacy `anonKey` parameter it
+/// replaces is deprecated in supabase_flutter.
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const supabasePublishableKey =
+    String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
 /// Redirect target registered in three places, which must all match exactly:
 /// the Android manifest's intent-filter, this constant, and Supabase ->
