@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/models/animal_profile.dart';
 import 'animal_providers.dart';
+import 'widgets/journey_timeline.dart';
+import 'widgets/observation_bars.dart';
 import 'widgets/rarity_header.dart';
 
 const _months = [
@@ -124,6 +126,18 @@ class _Card extends StatelessWidget {
               ],
             ),
           ),
+        _Section(
+          title: 'COMMUNITY OBSERVATIONS',
+          child: ObservationBars(counts: profile.observations),
+        ),
+        _Section(
+          title: "${profile.animal.name.toUpperCase()}'S JOURNEY",
+          child: JourneyTimeline(
+            journey: profile.journey,
+            animalName: profile.animal.name,
+            formatDate: formatDay,
+          ),
+        ),
       ],
     );
   }

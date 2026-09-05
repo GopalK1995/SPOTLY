@@ -91,6 +91,15 @@ Widget _app(AnimalProfile? profile) {
   );
 }
 
+/// Scrolls the card until [finder] is on screen.
+///
+/// The card is a ListView, so anything below the fold is not in the element
+/// tree at all and `find.text` returns nothing. The journey sits under the
+/// header, stats, characteristics and observation bars -- past 600dp on the
+/// default test surface.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) =>
+    tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable));
+
 void main() {
   testWidgets('shows name, species and rarity', (tester) async {
     await tester.pumpWidget(_app(_profile()));
@@ -194,5 +203,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not load'), findsOneWidget);
+  });
+
+  testWidgets('the journey reads oldest first, with observer names', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_profile()));
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, find.text("BRUNO'S JOURNEY"));
+
+    expect(find.text("BRUNO'S JOURNEY"), findsOneWidget);
+    expect(find.textContaining('Krishna'), findsOneWidget);
+    expect(find.textContaining('Arun'), findsOneWidget);
+
+    // Order, not merely presence: the timeline is a history.
+    final krishna = tester.getTopLeft(find.textContaining('Krishna')).dy;
+    final arun = tester.getTopLeft(find.textContaining('Arun')).dy;
+    expect(krishna, lessThan(arun));
+  });
+
+  testWidgets('observation counts render per state', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        AnimalProfile(
+          animal: _bruno,
+          species: _streetDog,
+          journey: [
+            JourneyEntry(
+              sighting: _sighting(
+                's1',
+                DateTime(2026, 8, 23),
+                HealthObservation.healthy,
+              ),
+              observerName: 'Krishna',
+            ),
+          ],
+          discovererCount: 1,
+          observations: const {
+            HealthObservation.healthy: 8,
+            HealthObservation.needsAttention: 7,
+            HealthObservation.injured: 6,
+            HealthObservation.notSure: 5,
+          },
+          characteristics: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Values chosen not to collide with the stats row above, so each match is
+    // unambiguously the bar it belongs to.
+    for (final n in ['8', '7', '6', '5']) {
+      expect(find.text(n), findsOneWidget, reason: 'bar for $n');
+    }
+  });
+
+  testWidgets('the disclaimer appears wherever health is shown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_profile()));
+    await tester.pumpAndSettle();
+
+    // Against the constant, not a copied string, so the widget and section 14's
+    // exact wording cannot drift apart.
+    expect(find.text(HealthObservation.disclaimer), findsOneWidget);
+  });
+
+  testWidgets('an animal with no sightings shows a prompt, not an empty box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_profile(journey: const [])));
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, find.textContaining('No sightings yet'));
+
+    expect(find.textContaining('No sightings yet'), findsOneWidget);
   });
 }
