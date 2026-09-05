@@ -9,7 +9,7 @@ import 'core/database/app_database.dart';
 import 'core/database/drift_animal_repository.dart';
 import 'core/database/seed_data.dart';
 import 'core/location/geolocator_location_service.dart';
-import 'core/maps/protomaps_tile_provider.dart';
+import 'core/maps/openfreemap_tile_provider.dart';
 import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_providers.dart';
@@ -35,7 +35,7 @@ Future<void> main() async {
     overrides: [
       animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
       locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
-      tileProviderProvider.overrideWithValue(const ProtomapsTileProvider()),
+      tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
       authRepositoryProvider
           .overrideWithValue(SupabaseAuthRepository(Supabase.instance.client)),
       signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),

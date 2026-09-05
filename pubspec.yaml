@@ -45,6 +45,7 @@ dependencies:
   google_fonts: ^8.2.1
   supabase_flutter: ^2.17.2
   shared_preferences: ^2.5.5
+  vector_map_tiles: ^9.0.0-beta.13
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +73,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/map/spotly_bright.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

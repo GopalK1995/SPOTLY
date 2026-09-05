@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spotly/core/maps/protomaps_tile_provider.dart';
+import 'package:spotly/core/maps/openfreemap_tile_provider.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/main.dart';
@@ -30,7 +30,7 @@ Widget _app(FakeOnboardingState flag) => ProviderScope(
         animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
         locationServiceProvider
             .overrideWithValue(FakeLocationService(granted: true)),
-        tileProviderProvider.overrideWithValue(const ProtomapsTileProvider()),
+        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
         authRepositoryProvider
             .overrideWithValue(FakeAuthRepository(initialUser: _alice)),
         signInHandoverProvider.overrideWithValue(FakeSignInHandover()),

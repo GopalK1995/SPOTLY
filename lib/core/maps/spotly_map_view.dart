@@ -58,30 +58,36 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
   Widget build(BuildContext context) {
     final centreLatLng = LatLng(widget.centre.lat, widget.centre.lng);
 
-    return FlutterMap(
-      mapController: _mapController,
-      options: MapOptions(
-        initialCenter: centreLatLng,
-        initialZoom: widget.initialZoom,
-        maxZoom: widget.tileProvider.maxZoom.toDouble(),
+    // NOTE: `tileProvider` now names a bundled MapLibre style asset
+    // (`styleAsset`) rather than a raster URL template, so the raster
+    // `TileLayer` this widget used to render no longer applies. Wiring the
+    // real `VectorTileLayer` + style loading + tile-failure fallback is
+    // Task 2/3's job (see the Phase 2 map-tiles plan); until then this
+    // renders the documented degraded state — plain background, markers
+    // fully intact — rather than a stale reference to a removed getter.
+    return Container(
+      color: AppColors.background,
+      child: FlutterMap(
+        mapController: _mapController,
+        options: MapOptions(
+          initialCenter: centreLatLng,
+          initialZoom: widget.initialZoom,
+          maxZoom: widget.tileProvider.maxZoom.toDouble(),
+        ),
+        children: [
+          RichAttributionWidget(
+            attributions: [
+              TextSourceAttribution(widget.tileProvider.attribution),
+            ],
+          ),
+          _ClusteredMarkerLayer(
+            animals: widget.animals,
+            clusterRadius: widget.clusterRadius,
+            markerBuilder: widget.markerBuilder,
+            onClusterTap: _zoomInto,
+          ),
+        ],
       ),
-      children: [
-        TileLayer(
-          urlTemplate: widget.tileProvider.urlTemplate,
-          userAgentPackageName: 'tech.spotly.spotly',
-        ),
-        RichAttributionWidget(
-          attributions: [
-            TextSourceAttribution(widget.tileProvider.attribution),
-          ],
-        ),
-        _ClusteredMarkerLayer(
-          animals: widget.animals,
-          clusterRadius: widget.clusterRadius,
-          markerBuilder: widget.markerBuilder,
-          onClusterTap: _zoomInto,
-        ),
-      ],
     );
   }
 
