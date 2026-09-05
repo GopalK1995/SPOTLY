@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/models/geo_point.dart';
 import '../../../shared/models/health_observation.dart';
 import '../../../shared/models/sighting.dart';
 import '../../../shared/utils/approximate_location.dart';
@@ -19,6 +20,7 @@ Future<void> showConfirmSightingSheet(
   BuildContext context,
   String animalId,
   String animalName,
+  GeoPoint animalLocation,
 ) {
   return showModalBottomSheet<void>(
     context: context,
@@ -26,7 +28,11 @@ Future<void> showConfirmSightingSheet(
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => Padding(
       padding: MediaQuery.of(sheetContext).viewInsets,
-      child: ConfirmSightingSheet(animalId: animalId, animalName: animalName),
+      child: ConfirmSightingSheet(
+        animalId: animalId,
+        animalName: animalName,
+        animalLocation: animalLocation,
+      ),
     ),
   );
 }
@@ -35,10 +41,14 @@ class ConfirmSightingSheet extends ConsumerStatefulWidget {
   final String animalId;
   final String animalName;
 
+  /// The animal's own approximate point, used when no fix arrives in time.
+  final GeoPoint animalLocation;
+
   const ConfirmSightingSheet({
     super.key,
     required this.animalId,
     required this.animalName,
+    required this.animalLocation,
   });
 
   @override
@@ -67,8 +77,25 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
       if (user == null) throw StateError('not signed in');
 
       final now = DateTime.now();
-      final exact =
-          await ref.read(locationServiceProvider).current() ?? defaultCentre;
+
+      // Bounded. Found in device verification: `current()` waits for a GPS
+      // fix, which took over thirty seconds on an emulator, and the sheet sat
+      // on a spinner the whole time. The `??` fallback only ever caught a
+      // null -- never a call that simply had not returned yet. The spec's own
+      // words are that a confirmation should take five seconds.
+      final fix = await ref
+          .read(locationServiceProvider)
+          .current()
+          .timeout(const Duration(seconds: 4), onTimeout: () => null);
+
+      // A real fix is fuzzed with the animal's id, exactly as capture does, so
+      // a confirmation cannot reveal a location the discovery hid. With no fix
+      // we reuse the animal's own approximate point, which is already fuzzed
+      // -- running it through `approximate` again would walk it a further
+      // 150m from the truth on every confirmation.
+      final location = fix == null
+          ? widget.animalLocation
+          : approximate(fix, widget.animalId);
 
       await ref
           .read(animalRepositoryProvider)
@@ -81,9 +108,7 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
               // not mandatory. Requiring one would make this a second capture
               // flow, and confirmations would stop happening.
               photoPath: null,
-              // Fuzzed with the animal's own id, exactly as capture does, so a
-              // confirmation cannot reveal a location the discovery hid.
-              location: approximate(exact, widget.animalId),
+              location: location,
               health: _health!,
               note: null,
               observedAt: now,

@@ -19,10 +19,19 @@ import 'fakes/fake_location_service.dart';
 
 const _here = GeoPoint(lat: 12.97, lng: 77.59);
 
+/// Roughly what the emulator took to answer with no GPS fix.
+const _slowFix = Duration(seconds: 30);
+
+/// Lets the fake's pending timer fire, so it does not outlive the test --
+/// flutter_test fails a test that leaves timers behind.
+Future<void> _drainSlowFix(WidgetTester tester) =>
+    tester.pump(_slowFix + const Duration(seconds: 1));
+
 /// The real constructors, read from `test/fakes/`:
 /// `FakeAuthRepository({SpotlyUser? initialUser, SpotlyUser? signInResult})`
 /// and `FakeLocationService({required bool granted, GeoPoint? position})`.
-Widget _app(AppDatabase db) => ProviderScope(
+Widget _app(AppDatabase db, {Duration locationDelay = Duration.zero}) =>
+    ProviderScope(
   overrides: [
     animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
     authRepositoryProvider.overrideWithValue(
@@ -35,7 +44,11 @@ Widget _app(AppDatabase db) => ProviderScope(
       ),
     ),
     locationServiceProvider.overrideWithValue(
-      FakeLocationService(granted: true, position: _here),
+      FakeLocationService(
+        granted: true,
+        position: _here,
+        delay: locationDelay,
+      ),
     ),
   ],
   child: const MaterialApp(home: AnimalCardScreen(animalId: 'a1')),
@@ -53,12 +66,19 @@ Future<AppDatabase> _db() async {
 }
 
 Future<void> _openSheet(WidgetTester tester) async {
+  final button = find.textContaining('I found');
+  // scrollUntilVisible only guarantees the widget is *built*. It can still sit
+  // past the bottom edge, and a tap on an off-viewport widget hit-tests
+  // nothing and silently does not open the sheet. ensureVisible finishes the
+  // job.
   await tester.scrollUntilVisible(
-    find.textContaining('I found'),
+    button,
     200,
     scrollable: find.byType(Scrollable),
   );
-  await tester.tap(find.textContaining('I found'));
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
@@ -205,5 +225,74 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a slow location fix does not hold the confirmation hostage', (
+    tester,
+  ) async {
+    // Found on device, not here: with no GPS fix the emulator took over
+    // thirty seconds to answer, and the sheet sat on a spinner throughout.
+    // The old `?? defaultCentre` only ever caught a null -- never a call that
+    // had simply not returned. The spec's own words are that a confirmation
+    // should take five seconds.
+    final db = await _db();
+    await tester.pumpWidget(_app(db, locationDelay: _slowFix));
+    await tester.pumpAndSettle();
+
+    final repo = DriftAnimalRepository(db);
+    final before = (await repo.profile('a1'))!.journey.length;
+
+    await _openSheet(tester);
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(ChoiceChip, HealthObservation.healthy.label),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm sighting'));
+
+    // Advance past the 4s timeout and no further. `pumpAndSettle` cannot be
+    // used here: it keeps pumping frames and advancing the fake clock, sails
+    // past the 30s fix, and the test then passes with the timeout removed --
+    // which is exactly what it is meant to catch. Caught by mutation.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    await tester.pump();
+
+    expect((await repo.profile('a1'))!.journey.length, before + 1);
+    await _drainSlowFix(tester);
+  });
+
+  testWidgets('with no fix, the sighting reuses the animal own point', (
+    tester,
+  ) async {
+    // Falling back to the city centre would drop the confirmation kilometres
+    // from the animal. Re-fuzzing the animal's approximate point would walk it
+    // a further 150m on every confirmation. Reusing it as-is does neither.
+    final db = await _db();
+    await tester.pumpWidget(
+      _app(db, locationDelay: _slowFix),
+    );
+    await tester.pumpAndSettle();
+
+    final repo = DriftAnimalRepository(db);
+    final animal = (await repo.byId('a1'))!;
+
+    await _openSheet(tester);
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(ChoiceChip, HealthObservation.healthy.label),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm sighting'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    await tester.pump();
+
+    final written = (await repo.profile('a1'))!.journey.last.sighting;
+    expect(written.location.lat, closeTo(animal.approxLocation.lat, 1e-9));
+    expect(written.location.lng, closeTo(animal.approxLocation.lng, 1e-9));
+    await _drainSlowFix(tester);
   });
 }

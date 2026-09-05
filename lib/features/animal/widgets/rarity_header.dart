@@ -146,9 +146,15 @@ class _RarityHeaderState extends State<RarityHeader>
 
     return Container(
       width: double.infinity,
-      // The 72 top padding clears the transparent app bar the card extends
-      // behind.
-      padding: const EdgeInsets.fromLTRB(24, 72, 24, 28),
+      // Clears the status bar and the back button that floats over this
+      // header. Measured rather than hard-coded: a device with a notch or a
+      // taller status bar would otherwise crop the photo.
+      padding: EdgeInsets.fromLTRB(
+        24,
+        MediaQuery.of(context).padding.top + 56,
+        24,
+        28,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,

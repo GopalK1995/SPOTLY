@@ -41,16 +41,14 @@ class AnimalCardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(animalProfileProvider(animalId));
 
+    // No Scaffold app bar. A transparent one stays pinned above the scroll
+    // view, and device verification showed the back arrow landing on top of
+    // "COMMUNITY OBSERVATIONS" as soon as the card was scrolled. The button
+    // now sits inside the header and scrolls away with it.
     return Scaffold(
       backgroundColor: AppColors.background,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppColors.ink,
-      ),
       body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const _Message(null),
         error: (_, _) => const _Message('Could not load this animal.'),
         data: (p) => p == null
             ? const _Message("We couldn't find this animal.")
@@ -60,15 +58,42 @@ class AnimalCardScreen extends ConsumerWidget {
   }
 }
 
+/// A centred message, or a spinner when [text] is null.
+///
+/// Carries its own back button: a card that fails to load still has to be
+/// escapable without relying on the system gesture.
 class _Message extends StatelessWidget {
-  final String text;
+  final String? text;
   const _Message(this.text);
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Text(text, textAlign: TextAlign.center),
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: text == null
+              ? const CircularProgressIndicator()
+              : Text(text!, textAlign: TextAlign.center),
+        ),
+      ),
+      const _BackButton(),
+    ],
+  );
+}
+
+/// Positioned below the status bar, wherever it is on this device.
+class _BackButton extends StatelessWidget {
+  const _BackButton();
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: 4,
+    top: MediaQuery.of(context).padding.top + 4,
+    child: IconButton(
+      icon: const Icon(Icons.arrow_back),
+      color: AppColors.ink,
+      onPressed: () => Navigator.of(context).maybePop(),
     ),
   );
 }
@@ -84,11 +109,16 @@ class _Card extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 40),
       children: [
-        RarityHeader(
-          name: profile.animal.name,
-          speciesName: profile.species?.name ?? 'Species unknown',
-          tier: profile.species?.rarity,
-          photoPath: profile.animal.photoUrl,
+        Stack(
+          children: [
+            RarityHeader(
+              name: profile.animal.name,
+              speciesName: profile.species?.name ?? 'Species unknown',
+              tier: profile.species?.rarity,
+              photoPath: profile.animal.photoUrl,
+            ),
+            const _BackButton(),
+          ],
         ),
         _Section(
           child: Row(
@@ -150,6 +180,7 @@ class _Card extends StatelessWidget {
                 context,
                 profile.animal.id,
                 profile.animal.name,
+                profile.animal.approxLocation,
               ),
               icon: const Icon(Icons.visibility_outlined),
               label: Text('I found ${profile.animal.name}'),

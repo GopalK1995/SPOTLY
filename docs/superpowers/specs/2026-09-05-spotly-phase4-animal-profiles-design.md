@@ -332,19 +332,68 @@ regression. Worth re-checking in a profile build before release.
 `dumpsys gfxinfo` still cannot measure Impeller, so frames are judged by the absence of
 sustained Choreographer warnings rather than a number.
 
-### Not yet verified — needs a signed-in session
+### The UI, verified on device
 
-App data was cleared, so the device has no Spotly session, and the emulator carries no
-Google account. Sign-in is a browser OAuth flow requiring the account owner's own
-credentials, which the assistant does not enter. Outstanding:
+Signed in as a real Google account; the handover then ran for real.
 
-- The card rendering on a real screen: rarity header, stats, bullets, bars, journey
-- Rarity escalation compared side by side (common vs legendary)
-- Shimmer CPU cost over two minutes on a legendary card
-- "I Found This" → Yes → observation → Confirm, updating without a restart
-- The confirmation surviving a kill-and-reopen
-- "No" landing on the capture camera
+| Checked | Result |
+|---|---|
+| Handover on device | **0 sightings left on `u1`**, `seed_handover` recorded, real user row created |
+| Marker → sheet → **View profile** | opens the card |
+| Stats row | Bubbles 2 · 2 · 17 Aug — the derived count, matching its journey |
+| Characteristics | rendered as bullets from the discovery note |
+| Observation bars | all four states, disclaimer verbatim beneath |
+| Journey | oldest first, `found` for the first entry and `spotted` after |
+| **"17 Aug — Gopala Krishnan R found Bubbles"** | the ordering-trap fix, visible on screen |
+| Confirm disabled without an observation | greyed out until a chip is picked |
+| Confirmation updates the card | bar moved to **Visible injury 1**, third journey entry appeared, no restart |
+| Survives kill-and-reopen | yes |
+| **No** → capture | lands on the capture camera, writes nothing |
+| Single-entry journey | one dot, no dangling rail |
+| Rarity escalation | common flat green vs **rare purple glow** — reads instantly |
 
-The write path is covered by six tests including a mutation check, and the read path by
-the SQL above. What remains untested is how it *looks* and what the shimmer *costs* —
-neither of which a test suite can answer.
+### Two defects device verification found, both fixed
+
+**1. A confirmation took over thirty seconds.**
+
+`locationService.current()` waits for a GPS fix. The `?? defaultCentre` fallback only ever
+caught a *null* — never a call that simply had not returned. The sheet sat on a spinner
+the whole time, against a spec that says a confirmation should take five seconds.
+
+Now bounded to a 4s timeout. On no fix it reuses **the animal's own approximate point**
+rather than the city centre — and without re-fuzzing it, which would walk the animal a
+further 150m from the truth on every confirmation. Re-measured on device: **4.2s**, and
+the written row's coordinates equal the animal's exactly.
+
+**2. The back arrow sat on top of the content.**
+
+`extendBodyBehindAppBar` with a transparent `AppBar` keeps the arrow pinned, so scrolling
+put it on top of "COMMUNITY OBSERVATIONS". The button now lives inside the header and
+scrolls away with it, positioned from the real status-bar inset rather than a hard-coded
+72px. Re-checked on device: gone.
+
+Both fixes are covered by new tests, and both were mutation-checked. The first attempt at
+the timeout test **passed with the timeout removed** — `pumpAndSettle` kept advancing the
+fake clock past the delay it was meant to prove. Replaced with bounded `pump` calls; both
+tests now fail without the fix.
+
+### Not verified, and why
+
+**The legendary shimmer has never rendered.** The seed picks species at random and drew
+no legendary in 30 animals — the spread is 12 common · 9 uncommon · 9 rare, with **zero
+epic and zero legendary**. The most expensive visual treatment in the phase is therefore
+unreachable in the app as it ships, and its CPU cost is unmeasured.
+
+That is a seed problem, not a card problem: Phase 0's rarity ladder cannot be seen if its
+top two rungs never appear. Worth fixing in Phase 5, whose Discoveries grid is where
+rarity is meant to pay off — either by guaranteeing one animal per tier, or by weighting
+the draw.
+
+**`dumpsys gfxinfo` still cannot measure Impeller**, so frame health is judged by the
+absence of sustained Choreographer warnings rather than a number. Launch-time warnings
+(248/112/162 skipped frames) are a debug build with no AOT on an emulator — the same
+profile Phase 3 recorded.
+
+**Phase 3's capture flow has the same unbounded location call** that defect 1 fixed here.
+Not changed: it is out of this phase's scope, and capture at least has an obvious reason
+to wait. Flagged for a follow-up.
