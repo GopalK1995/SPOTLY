@@ -35,10 +35,8 @@ class AnimalMarker extends StatelessWidget {
         tween: Tween(begin: 0.6, end: 1.0),
         duration: const Duration(milliseconds: 400),
         curve: Curves.elasticOut,
-        builder: (context, scale, child) => Transform.scale(
-          scale: scale,
-          child: child,
-        ),
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
         child: Container(
           width: size,
           height: size,

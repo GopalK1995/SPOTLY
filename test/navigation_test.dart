@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spotly/core/maps/protomaps_tile_provider.dart';
+import 'package:spotly/core/maps/openfreemap_tile_provider.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/main.dart';
@@ -18,7 +18,7 @@ void main() {
       overrides: [
         animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
         locationServiceProvider.overrideWithValue(FakeLocationService(granted: false)),
-        tileProviderProvider.overrideWithValue(const ProtomapsTileProvider()),
+        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
         // Signed in and past onboarding, so the router's redirect lands on
         // the shell. Without these the auth provider slots throw.
         authRepositoryProvider.overrideWithValue(FakeAuthRepository(

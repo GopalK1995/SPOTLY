@@ -11,24 +11,38 @@ import '../../shared/repositories/animal_repository.dart';
 /// and is overridden with a concrete implementation in `main()`. This is
 /// what keeps `lib/features/` free of Drift, geolocator and flutter_map
 /// imports while still letting the Explore screen consume real data.
-final animalRepositoryProvider = Provider<AnimalRepository>((ref) =>
-    throw UnimplementedError('overridden in main()'));
+final animalRepositoryProvider = Provider<AnimalRepository>(
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
-final locationServiceProvider = Provider<LocationService>((ref) =>
-    throw UnimplementedError('overridden in main()'));
+final locationServiceProvider = Provider<LocationService>(
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
-final tileProviderProvider = Provider<SpotlyTileProvider>((ref) =>
-    throw UnimplementedError('overridden in main()'));
+final tileProviderProvider = Provider<SpotlyTileProvider>(
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
 
 /// Default centre used when location is unavailable (permission denied,
 /// services disabled, etc.) — Bangalore, matching the seeded mock data.
 const defaultCentre = GeoPoint(lat: 12.9716, lng: 77.5946);
 
+/// The device's own position, or null when location is unavailable —
+/// permission denied, services off, or no fix yet.
+///
+/// Kept separate from [mapCentreProvider] so callers can tell "we have a
+/// real fix" from "we fell back". Inferring that by comparing the centre to
+/// [defaultCentre] looks equivalent and is not: a user standing in central
+/// Bangalore would compare equal and be treated as having no location.
+final currentPositionProvider = FutureProvider<GeoPoint?>(
+  (ref) => ref.watch(locationServiceProvider).current(),
+);
+
 /// The point the Explore map centres and searches around: the user's
 /// current location when available, otherwise [defaultCentre].
 final mapCentreProvider = FutureProvider<GeoPoint>((ref) async {
-  final loc = await ref.watch(locationServiceProvider).current();
-  return loc ?? defaultCentre;
+  final position = await ref.watch(currentPositionProvider.future);
+  return position ?? defaultCentre;
 });
 
 /// Animals near [mapCentreProvider], within a 50km radius.
