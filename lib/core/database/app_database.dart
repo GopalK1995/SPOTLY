@@ -48,6 +48,7 @@ class Animals extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('SightingRow')
 class Sightings extends Table {
   TextColumn get id => text()();
   TextColumn get animalId => text()();
@@ -131,19 +132,21 @@ class SyncState extends Table {
   Set<Column> get primaryKey => {entity};
 }
 
-@DriftDatabase(tables: [
-  Users,
-  SpeciesTable,
-  Animals,
-  Sightings,
-  AnimalCharacteristics,
-  Badges,
-  UserBadges,
-  Friends,
-  Reports,
-  PendingUploads,
-  SyncState,
-])
+@DriftDatabase(
+  tables: [
+    Users,
+    SpeciesTable,
+    Animals,
+    Sightings,
+    AnimalCharacteristics,
+    Badges,
+    UserBadges,
+    Friends,
+    Reports,
+    PendingUploads,
+    SyncState,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'spotly'));
   AppDatabase.forTesting(super.e);

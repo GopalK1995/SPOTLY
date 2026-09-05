@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/animal.dart';
 import '../../../shared/models/rarity_tier.dart';
 import '../../../shared/models/species.dart';
+import '../../../shared/widgets/animal_photo.dart';
 
 /// Opens [AnimalDetailSheet] as a draggable modal.
 ///
@@ -100,10 +101,10 @@ class AnimalDetailSheet extends StatelessWidget {
                   border: Border.all(color: tierColor, width: 3),
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    animal.photoUrl,
+                  child: AnimalPhoto(
+                    path: animal.photoUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => ColoredBox(
+                    fallback: () => ColoredBox(
                       color: tierColor.withValues(alpha: 0.2),
                       child: Icon(Icons.pets, color: tierColor, size: 32),
                     ),
