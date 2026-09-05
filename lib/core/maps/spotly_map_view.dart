@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 // `Theme` is hidden: `vector_map_tiles` exports its own `Theme` (a MapLibre
 // renderer theme), which collides with the widget of the same name here.
@@ -10,7 +11,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 // `Theme`/`ThemeReader` live here, not in `vector_map_tiles`'s own barrel
 // export — it depends on this package but does not re-export its types.
-import 'package:vector_tile_renderer/vector_tile_renderer.dart' show Theme, ThemeReader;
+import 'package:vector_tile_renderer/vector_tile_renderer.dart'
+    show Theme, ThemeReader;
 
 import '../../shared/models/animal.dart';
 import '../../shared/models/geo_point.dart';
@@ -67,18 +69,83 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
 
   // Resolved once here, never inside `build` — a future created in `build`
   // would restart on every frame.
-  late final Future<Theme> _theme = _loadTheme();
+  late final Future<_Basemap> _basemap = _loadBasemap();
 
-  /// Reads the bundled MapLibre style and converts it to a renderer theme.
+  /// Reads the bundled MapLibre style, converts it to a renderer theme, and
+  /// resolves the source's real tile URL.
   ///
   /// `ThemeReader` (not `StyleReader`) because the style is an asset, not a
   /// URL. Sprites are deliberately absent: Task 1 stripped the POI icon
   /// layers, so nothing references a sprite sheet, and skipping it removes
   /// one more remote dependency.
-  Future<Theme> _loadTheme() async {
+  ///
+  /// **Why the tile URL is fetched rather than hardcoded.** The style's
+  /// source names a TileJSON *document*, not a tile template:
+  ///
+  ///     "url": "https://tiles.openfreemap.org/planet"
+  ///
+  /// Fetching it yields the actual template, which carries a dated build
+  /// segment:
+  ///
+  ///     https://tiles.openfreemap.org/planet/20260830_080001_pt/{z}/{x}/{y}.pbf
+  ///
+  /// That segment changes when OpenFreeMap rebuilds the planet, so a
+  /// hardcoded URL renders a blank map from their next build onward — which
+  /// is exactly how this was found: a cream background and no streets.
+  /// `StyleReader` does this resolution automatically for remote styles;
+  /// bundling the style is what makes it ours to do.
+  ///
+  /// **If tiles ever stop rendering after a URL change, clear the app's
+  /// cache.** `VectorTileLayer` keeps a filesystem tile cache with a 30-day
+  /// default TTL. While the URL above was wrong, that cache was poisoned,
+  /// and afterwards the layer stopped calling the provider at all — a blank
+  /// map with no errors and no network traffic. `adb shell pm clear
+  /// tech.spotly.spotly` was what proved the fix worked.
+  Future<_Basemap> _loadBasemap() async {
     final raw = await rootBundle.loadString(widget.tileProvider.styleAsset);
-    final json = jsonDecode(raw) as Map<String, dynamic>;
-    return ThemeReader().read(json);
+    final style = jsonDecode(raw) as Map<String, dynamic>;
+    final theme = ThemeReader().read(style);
+
+    // Find the one vector source and its TileJSON endpoint. Reading it from
+    // the style rather than naming it here keeps the source key correct
+    // even if the style is regenerated against a different provider.
+    final sources = (style['sources'] as Map).cast<String, dynamic>();
+    final vector = sources.entries.firstWhere(
+      (e) => (e.value as Map)['type'] == 'vector',
+      orElse: () => throw StateError('style has no vector source'),
+    );
+    final tileJsonUrl = (vector.value as Map)['url'] as String;
+
+    return _Basemap(
+      theme: theme,
+      sourceKey: vector.key,
+      urlTemplate: await _resolveTileUrl(tileJsonUrl),
+    );
+  }
+
+  /// Fetches a TileJSON document and returns its first tile template.
+  static Future<String> _resolveTileUrl(String tileJsonUrl) async {
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(Uri.parse(tileJsonUrl));
+      final response = await request.close();
+      if (response.statusCode != 200) {
+        throw HttpException(
+          'TileJSON returned ${response.statusCode}',
+          uri: Uri.parse(tileJsonUrl),
+        );
+      }
+      final body = jsonDecode(
+        await response.transform(utf8.decoder).join(),
+      ) as Map<String, dynamic>;
+      final tiles = (body['tiles'] as List).cast<String>();
+      if (tiles.isEmpty) {
+        throw StateError('TileJSON listed no tile templates');
+      }
+      return tiles.first;
+    } finally {
+      client.close();
+    }
   }
 
   @override
@@ -95,20 +162,26 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
           maxZoom: widget.tileProvider.maxZoom.toDouble(),
         ),
         children: [
-          FutureBuilder<Theme>(
-            future: _theme,
+          FutureBuilder<_Basemap>(
+            future: _basemap,
             builder: (context, snapshot) {
-              final theme = snapshot.data;
+              final basemap = snapshot.data;
               // While loading (or on failure) the markers below still
               // render, so the map is usable before the basemap arrives
               // rather than blank.
-              if (theme == null) return const SizedBox.shrink();
+              if (basemap == null) return const SizedBox.shrink();
               return VectorTileLayer(
-                theme: theme,
+                // The package default is `raster`, which rasterises vector
+                // tiles into images. `vector` draws them directly, which is
+                // what this style expects. Set while diagnosing a blank
+                // basemap; the actual culprit turned out to be a poisoned
+                // tile cache (see below), so this was not proven necessary —
+                // it is kept because it is the correct mode for vector data.
+                layerMode: VectorTileLayerMode.vector,
+                theme: basemap.theme,
                 tileProviders: TileProviders({
-                  'openmaptiles': NetworkVectorTileProvider(
-                    urlTemplate:
-                        'https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf',
+                  basemap.sourceKey: NetworkVectorTileProvider(
+                    urlTemplate: basemap.urlTemplate,
                     // The provider's native maximum, not the map's. Vector
                     // tiles are drawn larger above this rather than
                     // stopping.
@@ -135,8 +208,9 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
   }
 
   void _zoomInto(LatLng point) {
-    final nextZoom =
-        (_mapController.camera.zoom + 2).clamp(0, widget.tileProvider.maxZoom).toDouble();
+    final nextZoom = (_mapController.camera.zoom + 2)
+        .clamp(0, widget.tileProvider.maxZoom)
+        .toDouble();
     _mapController.move(point, nextZoom);
   }
 }
@@ -162,11 +236,14 @@ class _ClusteredMarkerLayer extends StatelessWidget {
     final camera = MapCamera.of(context);
 
     final positioned = animals
-        .map((a) => (
-              animal: a,
-              offset: camera.latLngToScreenOffset(
-                  LatLng(a.approxLocation.lat, a.approxLocation.lng)),
-            ))
+        .map(
+          (a) => (
+            animal: a,
+            offset: camera.latLngToScreenOffset(
+              LatLng(a.approxLocation.lat, a.approxLocation.lng),
+            ),
+          ),
+        )
         .toList();
 
     final clusters = _cluster(positioned, clusterRadius);
@@ -183,30 +260,34 @@ class _ClusteredMarkerLayer extends StatelessWidget {
               child: markerBuilder(cluster.first.animal),
             )
           else
-            Builder(builder: (context) {
-              final centroid = _centroid(cluster.map((c) => c.offset));
-              const bubbleSize = 48.0;
-              return Positioned(
-                left: centroid.dx - bubbleSize / 2,
-                top: centroid.dy - bubbleSize / 2,
-                width: bubbleSize,
-                height: bubbleSize,
-                child: _ClusterBubble(
-                  count: cluster.length,
-                  onTap: () {
-                    final avgLat = cluster
-                            .map((c) => c.animal.approxLocation.lat)
-                            .reduce((a, b) => a + b) /
-                        cluster.length;
-                    final avgLng = cluster
-                            .map((c) => c.animal.approxLocation.lng)
-                            .reduce((a, b) => a + b) /
-                        cluster.length;
-                    onClusterTap(LatLng(avgLat, avgLng));
-                  },
-                ),
-              );
-            }),
+            Builder(
+              builder: (context) {
+                final centroid = _centroid(cluster.map((c) => c.offset));
+                const bubbleSize = 48.0;
+                return Positioned(
+                  left: centroid.dx - bubbleSize / 2,
+                  top: centroid.dy - bubbleSize / 2,
+                  width: bubbleSize,
+                  height: bubbleSize,
+                  child: _ClusterBubble(
+                    count: cluster.length,
+                    onTap: () {
+                      final avgLat =
+                          cluster
+                              .map((c) => c.animal.approxLocation.lat)
+                              .reduce((a, b) => a + b) /
+                          cluster.length;
+                      final avgLng =
+                          cluster
+                              .map((c) => c.animal.approxLocation.lng)
+                              .reduce((a, b) => a + b) /
+                          cluster.length;
+                      onClusterTap(LatLng(avgLat, avgLng));
+                    },
+                  ),
+                );
+              },
+            ),
       ],
     );
   }
@@ -286,4 +367,18 @@ class _ClusterBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Everything needed to draw the basemap: the parsed style theme, the source
+/// key the style uses, and the tile template resolved from its TileJSON.
+class _Basemap {
+  final Theme theme;
+  final String sourceKey;
+  final String urlTemplate;
+
+  const _Basemap({
+    required this.theme,
+    required this.sourceKey,
+    required this.urlTemplate,
+  });
 }
