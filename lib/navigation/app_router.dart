@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_colors.dart';
+import '../features/animal/animal_card_screen.dart';
 import '../features/auth/auth_providers.dart';
 import '../features/auth/screens/camera_screen.dart';
 import '../features/capture/screens/capture_camera_screen.dart';
@@ -90,6 +91,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // onboarded path outside onboarding and pre-auth, so these need no
       // redirect change -- verified, not edited.
       GoRoute(path: '/capture', builder: (_, _) => const CaptureCameraScreen()),
+      // Outside the shell, so the card covers the bottom nav -- it is a
+      // full-screen card, not a fifth tab. authRedirect already returns null
+      // for any signed-in, onboarded path outside onboarding and pre-auth, so
+      // this needs no redirect change -- read, not edited.
+      GoRoute(
+        path: '/animal/:id',
+        builder: (_, state) =>
+            AnimalCardScreen(animalId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/capture/details',
         builder: (_, _) => const CaptureDetailsScreen(),

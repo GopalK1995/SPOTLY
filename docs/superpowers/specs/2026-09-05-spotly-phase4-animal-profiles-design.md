@@ -276,3 +276,124 @@ Section 1 was presented as three options for how to show the profile; the user r
 and specified a collectible card opening from a badge-style collection, which is a better fit than
 anything offered and is what §2 now describes. Sections 2 and 3 were presented and approved
 individually.
+
+---
+
+## 7. Device verification record
+
+**2026-09-05 · emulator-5554 · Android 16 (API 36) · debug APK · app data cleared first**
+
+Clearing app data first is load-bearing. `seedIfEmpty` returns early when animals
+already exist, so an upgraded install would never write the backfill — and the timeline
+would look empty for reasons that have nothing to do with the code.
+
+### What the database says
+
+The app's database is at `app_flutter/spotly.sqlite`, **not** `databases/spotly.sqlite`
+as the plan assumed. Corrected here so the next phase does not repeat the search.
+
+```
+animals=30    sightings=99    users=4
+```
+
+| Check | Query | Result |
+|---|---|---|
+| **DoD 9** — no animal with an empty journey | `left join sightings ... having count(s.id)=0` | **no rows** ✅ |
+| **DoD 10** — every sighting marked | `count(*) where id not like 'seed-%' and not like 'sig-%'` | **0** ✅ |
+| The retired column | `sum(sighting_count)` vs `count(*) from sightings` | **0 vs 99** ✅ |
+
+That last row is the phase in one line. Before: 100 claimed against 1 real. Now: the
+column is written by nothing and read by nothing, and 99 real rows carry the truth.
+
+### What the data looks like
+
+Bruno (`a1`) — 5 sightings, 5 distinct discoverers, three days apart:
+
+```
+seed-sig-a1-0  u1             2026-08-07  healthy
+seed-sig-a1-1  seed-u-priya   2026-08-10  healthy
+seed-sig-a1-2  seed-u-meera   2026-08-13  injured
+seed-sig-a1-3  seed-u-rahul   2026-08-16  injured
+seed-sig-a1-4  seed-u-arun    2026-08-19  healthy
+```
+
+- Journey lengths spread 1–6 across the 30 animals (7·6·2·5·6·4)
+- Health weighted toward healthy as intended: 60 healthy · 16 needsAttention · 13 injured · 10 notSure
+- No animal has two sightings sharing a timestamp — the timeline reads as a history
+- `sync_state` holds `seed_backfill`
+- All four invented discoverers present as user rows
+
+### Startup jank
+
+`Choreographer: Skipped 248 / 112 / 162 frames` during launch. Debug build, no AOT
+compilation, on an emulator — the same profile Phase 3 recorded, not a Phase 4
+regression. Worth re-checking in a profile build before release.
+
+`dumpsys gfxinfo` still cannot measure Impeller, so frames are judged by the absence of
+sustained Choreographer warnings rather than a number.
+
+### The UI, verified on device
+
+Signed in as a real Google account; the handover then ran for real.
+
+| Checked | Result |
+|---|---|
+| Handover on device | **0 sightings left on `u1`**, `seed_handover` recorded, real user row created |
+| Marker → sheet → **View profile** | opens the card |
+| Stats row | Bubbles 2 · 2 · 17 Aug — the derived count, matching its journey |
+| Characteristics | rendered as bullets from the discovery note |
+| Observation bars | all four states, disclaimer verbatim beneath |
+| Journey | oldest first, `found` for the first entry and `spotted` after |
+| **"17 Aug — Gopala Krishnan R found Bubbles"** | the ordering-trap fix, visible on screen |
+| Confirm disabled without an observation | greyed out until a chip is picked |
+| Confirmation updates the card | bar moved to **Visible injury 1**, third journey entry appeared, no restart |
+| Survives kill-and-reopen | yes |
+| **No** → capture | lands on the capture camera, writes nothing |
+| Single-entry journey | one dot, no dangling rail |
+| Rarity escalation | common flat green vs **rare purple glow** — reads instantly |
+
+### Two defects device verification found, both fixed
+
+**1. A confirmation took over thirty seconds.**
+
+`locationService.current()` waits for a GPS fix. The `?? defaultCentre` fallback only ever
+caught a *null* — never a call that simply had not returned. The sheet sat on a spinner
+the whole time, against a spec that says a confirmation should take five seconds.
+
+Now bounded to a 4s timeout. On no fix it reuses **the animal's own approximate point**
+rather than the city centre — and without re-fuzzing it, which would walk the animal a
+further 150m from the truth on every confirmation. Re-measured on device: **4.2s**, and
+the written row's coordinates equal the animal's exactly.
+
+**2. The back arrow sat on top of the content.**
+
+`extendBodyBehindAppBar` with a transparent `AppBar` keeps the arrow pinned, so scrolling
+put it on top of "COMMUNITY OBSERVATIONS". The button now lives inside the header and
+scrolls away with it, positioned from the real status-bar inset rather than a hard-coded
+72px. Re-checked on device: gone.
+
+Both fixes are covered by new tests, and both were mutation-checked. The first attempt at
+the timeout test **passed with the timeout removed** — `pumpAndSettle` kept advancing the
+fake clock past the delay it was meant to prove. Replaced with bounded `pump` calls; both
+tests now fail without the fix.
+
+### Not verified, and why
+
+**The legendary shimmer has never rendered.** The seed picks species at random and drew
+no legendary in 30 animals — the spread is 12 common · 9 uncommon · 9 rare, with **zero
+epic and zero legendary**. The most expensive visual treatment in the phase is therefore
+unreachable in the app as it ships, and its CPU cost is unmeasured.
+
+That is a seed problem, not a card problem: Phase 0's rarity ladder cannot be seen if its
+top two rungs never appear. Worth fixing in Phase 5, whose Discoveries grid is where
+rarity is meant to pay off — either by guaranteeing one animal per tier, or by weighting
+the draw.
+
+**`dumpsys gfxinfo` still cannot measure Impeller**, so frame health is judged by the
+absence of sustained Choreographer warnings rather than a number. Launch-time warnings
+(248/112/162 skipped frames) are a debug build with no AOT on an emulator — the same
+profile Phase 3 recorded.
+
+**Phase 3's capture flow has the same unbounded location call** that defect 1 fixed here.
+Not changed: it is out of this phase's scope, and capture at least has an obvious reason
+to wait. Flagged for a follow-up.

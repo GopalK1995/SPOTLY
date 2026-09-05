@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/animal.dart';
@@ -156,6 +157,16 @@ class AnimalDetailSheet extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          FilledButton.tonal(
+            onPressed: () {
+              // Pop the sheet first: leaving it on the stack means returning
+              // from the card lands on a sheet showing stale counts.
+              Navigator.of(context).pop();
+              GoRouter.of(context).push('/animal/${animal.id}');
+            },
+            child: const Text('View profile'),
           ),
         ],
       ),
