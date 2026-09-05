@@ -276,3 +276,75 @@ Section 1 was presented as three options for how to show the profile; the user r
 and specified a collectible card opening from a badge-style collection, which is a better fit than
 anything offered and is what §2 now describes. Sections 2 and 3 were presented and approved
 individually.
+
+---
+
+## 7. Device verification record
+
+**2026-09-05 · emulator-5554 · Android 16 (API 36) · debug APK · app data cleared first**
+
+Clearing app data first is load-bearing. `seedIfEmpty` returns early when animals
+already exist, so an upgraded install would never write the backfill — and the timeline
+would look empty for reasons that have nothing to do with the code.
+
+### What the database says
+
+The app's database is at `app_flutter/spotly.sqlite`, **not** `databases/spotly.sqlite`
+as the plan assumed. Corrected here so the next phase does not repeat the search.
+
+```
+animals=30    sightings=99    users=4
+```
+
+| Check | Query | Result |
+|---|---|---|
+| **DoD 9** — no animal with an empty journey | `left join sightings ... having count(s.id)=0` | **no rows** ✅ |
+| **DoD 10** — every sighting marked | `count(*) where id not like 'seed-%' and not like 'sig-%'` | **0** ✅ |
+| The retired column | `sum(sighting_count)` vs `count(*) from sightings` | **0 vs 99** ✅ |
+
+That last row is the phase in one line. Before: 100 claimed against 1 real. Now: the
+column is written by nothing and read by nothing, and 99 real rows carry the truth.
+
+### What the data looks like
+
+Bruno (`a1`) — 5 sightings, 5 distinct discoverers, three days apart:
+
+```
+seed-sig-a1-0  u1             2026-08-07  healthy
+seed-sig-a1-1  seed-u-priya   2026-08-10  healthy
+seed-sig-a1-2  seed-u-meera   2026-08-13  injured
+seed-sig-a1-3  seed-u-rahul   2026-08-16  injured
+seed-sig-a1-4  seed-u-arun    2026-08-19  healthy
+```
+
+- Journey lengths spread 1–6 across the 30 animals (7·6·2·5·6·4)
+- Health weighted toward healthy as intended: 60 healthy · 16 needsAttention · 13 injured · 10 notSure
+- No animal has two sightings sharing a timestamp — the timeline reads as a history
+- `sync_state` holds `seed_backfill`
+- All four invented discoverers present as user rows
+
+### Startup jank
+
+`Choreographer: Skipped 248 / 112 / 162 frames` during launch. Debug build, no AOT
+compilation, on an emulator — the same profile Phase 3 recorded, not a Phase 4
+regression. Worth re-checking in a profile build before release.
+
+`dumpsys gfxinfo` still cannot measure Impeller, so frames are judged by the absence of
+sustained Choreographer warnings rather than a number.
+
+### Not yet verified — needs a signed-in session
+
+App data was cleared, so the device has no Spotly session, and the emulator carries no
+Google account. Sign-in is a browser OAuth flow requiring the account owner's own
+credentials, which the assistant does not enter. Outstanding:
+
+- The card rendering on a real screen: rarity header, stats, bullets, bars, journey
+- Rarity escalation compared side by side (common vs legendary)
+- Shimmer CPU cost over two minutes on a legendary card
+- "I Found This" → Yes → observation → Confirm, updating without a restart
+- The confirmation surviving a kill-and-reopen
+- "No" landing on the capture camera
+
+The write path is covered by six tests including a mutation check, and the read path by
+the SQL above. What remains untested is how it *looks* and what the shimmer *costs* —
+neither of which a test suite can answer.
