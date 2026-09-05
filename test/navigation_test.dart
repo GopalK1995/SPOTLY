@@ -14,25 +14,36 @@ import 'fakes/fake_sign_in_handover.dart';
 
 void main() {
   testWidgets('shell shows four tabs and opens on Explore', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
-        locationServiceProvider.overrideWithValue(FakeLocationService(granted: false)),
-        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
-        // Signed in and past onboarding, so the router's redirect lands on
-        // the shell. Without these the auth provider slots throw.
-        authRepositoryProvider.overrideWithValue(FakeAuthRepository(
-            initialUser: SpotlyUser(
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
+          locationServiceProvider.overrideWithValue(
+            FakeLocationService(granted: false),
+          ),
+          tileProviderProvider.overrideWithValue(
+            const OpenFreeMapTileProvider(),
+          ),
+          // Signed in and past onboarding, so the router's redirect lands on
+          // the shell. Without these the auth provider slots throw.
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(
+              initialUser: SpotlyUser(
                 id: 'u-test',
                 displayName: 'Tester',
-                createdAt: DateTime(2026, 8, 24)))),
-        signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
-        onboardingStateRepositoryProvider
-            .overrideWithValue(FakeOnboardingState(complete: true)),
-        initialOnboardingCompleteProvider.overrideWithValue(true),
-      ],
-      child: const SpotlyApp(),
-    ));
+                createdAt: DateTime(2026, 8, 24),
+              ),
+            ),
+          ),
+          signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
+          onboardingStateRepositoryProvider.overrideWithValue(
+            FakeOnboardingState(complete: true),
+          ),
+          initialOnboardingCompleteProvider.overrideWithValue(true),
+        ],
+        child: const SpotlyApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Explore'), findsWidgets);
     expect(find.text('Discoveries'), findsWidgets);

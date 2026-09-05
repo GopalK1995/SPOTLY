@@ -11,7 +11,7 @@ class FakeAuthRepository implements AuthRepository {
   bool signOutCalled = false;
 
   FakeAuthRepository({SpotlyUser? initialUser, this.signInResult})
-      : _current = initialUser;
+    : _current = initialUser;
 
   @override
   SpotlyUser? get currentUser => _current;

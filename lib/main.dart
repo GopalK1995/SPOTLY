@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/auth/first_signin_handover.dart';
 import 'core/auth/supabase_auth_repository.dart';
+import 'core/camera/photo_store.dart';
 import 'core/database/app_database.dart';
 import 'core/database/drift_animal_repository.dart';
 import 'core/database/seed_data.dart';
@@ -13,6 +14,7 @@ import 'core/maps/openfreemap_tile_provider.dart';
 import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_providers.dart';
+import 'features/capture/capture_providers.dart';
 import 'features/explore/explore_providers.dart';
 import 'navigation/app_router.dart';
 
@@ -22,7 +24,9 @@ Future<void> main() async {
   // Restores any persisted session before the first frame, so the router's
   // very first redirect already knows whether we are signed in.
   await Supabase.initialize(
-      url: supabaseUrl, publishableKey: supabasePublishableKey);
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  );
 
   final db = AppDatabase();
   await seedIfEmpty(db);
@@ -31,19 +35,23 @@ Future<void> main() async {
   final onboarding = PrefsOnboardingState(prefs);
   final onboardingDone = await onboarding.isComplete();
 
-  runApp(ProviderScope(
-    overrides: [
-      animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
-      locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
-      tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
-      authRepositoryProvider
-          .overrideWithValue(SupabaseAuthRepository(Supabase.instance.client)),
-      signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),
-      onboardingStateRepositoryProvider.overrideWithValue(onboarding),
-      initialOnboardingCompleteProvider.overrideWithValue(onboardingDone),
-    ],
-    child: const SpotlyApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+        locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
+        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+        photoStoreProvider.overrideWithValue(const FilePhotoStore()),
+        authRepositoryProvider.overrideWithValue(
+          SupabaseAuthRepository(Supabase.instance.client),
+        ),
+        signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),
+        onboardingStateRepositoryProvider.overrideWithValue(onboarding),
+        initialOnboardingCompleteProvider.overrideWithValue(onboardingDone),
+      ],
+      child: const SpotlyApp(),
+    ),
+  );
 }
 
 /// Spotly's root widget: themes the app and hands routing to

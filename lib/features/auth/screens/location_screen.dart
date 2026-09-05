@@ -35,7 +35,8 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
       step: 3,
       icon: Icons.my_location,
       title: 'Find what is around you',
-      body: 'Spotly uses your location to show animals spotted nearby and to '
+      body:
+          'Spotly uses your location to show animals spotted nearby and to '
           'place your own discoveries on the map.',
       action: FilledButton(
         onPressed: _request,

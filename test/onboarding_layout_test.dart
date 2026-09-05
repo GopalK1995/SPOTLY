@@ -11,6 +11,7 @@ import 'package:spotly/features/auth/screens/welcome_screen.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/shared/models/geo_point.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
+
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_location_service.dart';
 import 'fakes/fake_onboarding_state.dart';
@@ -37,16 +38,20 @@ Widget _wrap(Widget child) {
   );
   return ProviderScope(
     overrides: [
-      authRepositoryProvider
-          .overrideWithValue(FakeAuthRepository(initialUser: _alice)),
+      authRepositoryProvider.overrideWithValue(
+        FakeAuthRepository(initialUser: _alice),
+      ),
       signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
-      onboardingStateRepositoryProvider
-          .overrideWithValue(FakeOnboardingState()),
+      onboardingStateRepositoryProvider.overrideWithValue(
+        FakeOnboardingState(),
+      ),
       initialOnboardingCompleteProvider.overrideWithValue(false),
-      locationServiceProvider.overrideWithValue(FakeLocationService(
-        granted: true,
-        position: const GeoPoint(lat: 12.9716, lng: 77.5946),
-      )),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(
+          granted: true,
+          position: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        ),
+      ),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -70,19 +75,24 @@ void main() {
   };
 
   screens.forEach((name, screen) {
-    testWidgets('$name step does not overflow on a 360x640dp screen',
-        (tester) async {
+    testWidgets('$name step does not overflow on a 360x640dp screen', (
+      tester,
+    ) async {
       _useSmallPhone(tester);
       await tester.pumpWidget(_wrap(screen));
       await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull,
-          reason: '$name overflowed its viewport');
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '$name overflowed its viewport',
+      );
     });
   });
 
-  testWidgets('profile keeps its name field and button reachable',
-      (tester) async {
+  testWidgets('profile keeps its name field and button reachable', (
+    tester,
+  ) async {
     _useSmallPhone(tester);
     await tester.pumpWidget(_wrap(const ProfileSetupScreen()));
     await tester.pumpAndSettle();

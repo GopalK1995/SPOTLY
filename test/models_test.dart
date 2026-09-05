@@ -6,14 +6,20 @@ import 'package:spotly/shared/models/species.dart';
 
 void main() {
   test('GeoPoint holds coordinates and compares by value', () {
-    expect(const GeoPoint(lat: 12.9, lng: 77.6), const GeoPoint(lat: 12.9, lng: 77.6));
+    expect(
+      const GeoPoint(lat: 12.9, lng: 77.6),
+      const GeoPoint(lat: 12.9, lng: 77.6),
+    );
   });
 
   test('Animal exposes the fields the map needs', () {
     final a = Animal(
-      id: 'a1', name: 'Bruno', speciesId: 's1',
+      id: 'a1',
+      name: 'Bruno',
+      speciesId: 's1',
       approxLocation: const GeoPoint(lat: 12.9, lng: 77.6),
-      photoUrl: 'assets/mock/dog1.jpg', sightingCount: 3,
+      photoUrl: 'assets/mock/dog1.jpg',
+      sightingCount: 3,
       lastSeenAt: DateTime(2026, 8, 23),
     );
     expect(a.name, 'Bruno');
@@ -21,8 +27,13 @@ void main() {
   });
 
   test('Species carries a rarity tier', () {
-    const s = Species(id: 's1', name: 'Street Dog', category: 'Mammal',
-        rarity: RarityTier.common, icon: 'dog');
+    const s = Species(
+      id: 's1',
+      name: 'Street Dog',
+      category: 'Mammal',
+      rarity: RarityTier.common,
+      icon: 'dog',
+    );
     expect(s.rarity, RarityTier.common);
   });
 }

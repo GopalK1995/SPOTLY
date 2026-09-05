@@ -1,11 +1,20 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('no feature file imports an infrastructure or vendor package', () {
-    const banned = ['package:drift', 'package:flutter_map', 'package:geolocator',
-                    'package:supabase', 'package:sqlite',
-                    'package:shared_preferences', 'package:vector_map_tiles'];
+    const banned = [
+      'package:drift',
+      'package:flutter_map',
+      'package:geolocator',
+      'package:supabase',
+      'package:sqlite',
+      'package:shared_preferences',
+      'package:vector_map_tiles',
+      'package:camera',
+      'package:flutter_image_compress',
+    ];
     final offenders = <String>[];
 
     final dir = Directory('lib/features');
@@ -20,7 +29,11 @@ void main() {
         }
       }
     }
-    expect(offenders, isEmpty,
-        reason: 'Feature code must depend only on models, interfaces and providers.');
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'Feature code must depend only on models, interfaces and providers.',
+    );
   });
 }

@@ -25,8 +25,11 @@ void main() {
     // Catches the case where the provider points at an asset nobody
     // generated — a failure that otherwise only shows as a blank map.
     final file = File(p.styleAsset);
-    expect(file.existsSync(), isTrue,
-        reason: 'run: dart run tool/build_map_style.dart');
+    expect(
+      file.existsSync(),
+      isTrue,
+      reason: 'run: dart run tool/build_map_style.dart',
+    );
 
     final style = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     expect(style['layers'], isA<List>());
@@ -35,15 +38,22 @@ void main() {
   });
 
   test('POI layers were stripped from the style', () {
-    final style = jsonDecode(File(p.styleAsset).readAsStringSync())
-        as Map<String, dynamic>;
-    final ids = (style['layers'] as List)
-        .map((l) => (l as Map)['id'].toString().toLowerCase());
+    final style = jsonDecode(
+      File(p.styleAsset).readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final ids = (style['layers'] as List).map(
+      (l) => (l as Map)['id'].toString().toLowerCase(),
+    );
 
-    expect(ids.where((id) => id.startsWith('poi')), isEmpty,
-        reason: 'a shop directory competes with the animal markers');
+    expect(
+      ids.where((id) => id.startsWith('poi')),
+      isEmpty,
+      reason: 'a shop directory competes with the animal markers',
+    );
     // ...but orientation survives.
-    expect(ids.any((id) => id.contains('road') || id.contains('highway')),
-        isTrue);
+    expect(
+      ids.any((id) => id.contains('road') || id.contains('highway')),
+      isTrue,
+    );
   });
 }

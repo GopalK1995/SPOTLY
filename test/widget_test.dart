@@ -21,27 +21,39 @@ import 'fakes/fake_onboarding_state.dart';
 import 'fakes/fake_sign_in_handover.dart';
 
 void main() {
-  testWidgets('SpotlyApp boots and shows the bottom navigation bar',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
-        locationServiceProvider.overrideWithValue(FakeLocationService(granted: false)),
-        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
-        // Signed in and past onboarding, so the router's redirect lands on
-        // the shell. Without these the auth provider slots throw.
-        authRepositoryProvider.overrideWithValue(FakeAuthRepository(
-            initialUser: SpotlyUser(
+  testWidgets('SpotlyApp boots and shows the bottom navigation bar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
+          locationServiceProvider.overrideWithValue(
+            FakeLocationService(granted: false),
+          ),
+          tileProviderProvider.overrideWithValue(
+            const OpenFreeMapTileProvider(),
+          ),
+          // Signed in and past onboarding, so the router's redirect lands on
+          // the shell. Without these the auth provider slots throw.
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(
+              initialUser: SpotlyUser(
                 id: 'u-test',
                 displayName: 'Tester',
-                createdAt: DateTime(2026, 8, 24)))),
-        signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
-        onboardingStateRepositoryProvider
-            .overrideWithValue(FakeOnboardingState(complete: true)),
-        initialOnboardingCompleteProvider.overrideWithValue(true),
-      ],
-      child: const SpotlyApp(),
-    ));
+                createdAt: DateTime(2026, 8, 24),
+              ),
+            ),
+          ),
+          signInHandoverProvider.overrideWithValue(FakeSignInHandover()),
+          onboardingStateRepositoryProvider.overrideWithValue(
+            FakeOnboardingState(complete: true),
+          ),
+          initialOnboardingCompleteProvider.overrideWithValue(true),
+        ],
+        child: const SpotlyApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);

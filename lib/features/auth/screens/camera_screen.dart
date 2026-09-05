@@ -18,7 +18,8 @@ class CameraScreen extends StatelessWidget {
       step: 4,
       icon: Icons.photo_camera,
       title: 'Your camera is the field notebook',
-      body: 'When you spot an animal, a photo is what turns it into a '
+      body:
+          'When you spot an animal, a photo is what turns it into a '
           'discovery. We will ask for camera access the first time you '
           'capture one.',
       action: FilledButton(

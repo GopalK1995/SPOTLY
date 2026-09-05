@@ -29,8 +29,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       await ref.read(signInControllerProvider).signIn();
     } catch (_) {
       if (mounted) {
-        setState(() => _error =
-            'We could not sign you in. Check your connection and try again.');
+        setState(
+          () => _error =
+              'We could not sign you in. Check your connection and try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -50,15 +52,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ? const SizedBox(
                 height: 18,
                 width: 18,
-                child: CircularProgressIndicator(strokeWidth: 2))
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
             : const Icon(Icons.login),
         label: const Text('Continue with Google'),
       ),
       secondary: _error == null
           ? null
-          : Text(_error!,
+          : Text(
+              _error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
     );
   }
 }

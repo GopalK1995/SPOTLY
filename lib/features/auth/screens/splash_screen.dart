@@ -19,13 +19,20 @@ class SplashScreen extends StatelessWidget {
           children: [
             const Icon(Icons.pets, size: 96, color: Colors.white),
             const SizedBox(height: 20),
-            Text('Spotly',
-                style: text.displaySmall?.copyWith(
-                    color: Colors.white, fontWeight: FontWeight.w700)),
+            Text(
+              'Spotly',
+              style: text.displaySmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Discover life around you.',
-                style: text.bodyLarge
-                    ?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
+            Text(
+              'Discover life around you.',
+              style: text.bodyLarge?.copyWith(
+                color: Colors.white.withValues(alpha: 0.9),
+              ),
+            ),
           ],
         ),
       ),

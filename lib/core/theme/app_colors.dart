@@ -10,10 +10,10 @@ abstract final class AppColors {
   static const ink = Color(0xFF0F1E17);
 
   static Color rarity(RarityTier t) => switch (t) {
-        RarityTier.common => const Color(0xFF22C55E),
-        RarityTier.uncommon => const Color(0xFF38BDF8),
-        RarityTier.rare => const Color(0xFFA855F7),
-        RarityTier.epic => const Color(0xFFEC4899),
-        RarityTier.legendary => const Color(0xFFF59E0B),
-      };
+    RarityTier.common => const Color(0xFF22C55E),
+    RarityTier.uncommon => const Color(0xFF38BDF8),
+    RarityTier.rare => const Color(0xFFA855F7),
+    RarityTier.epic => const Color(0xFFEC4899),
+    RarityTier.legendary => const Color(0xFFF59E0B),
+  };
 }

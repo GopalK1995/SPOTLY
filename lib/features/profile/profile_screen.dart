@@ -13,7 +13,8 @@ class ProfileScreen extends StatelessWidget {
         child: EmptyState(
           icon: Icons.person_rounded,
           title: 'Profile',
-          message: 'Coming soon — badges, stats and settings will live '
+          message:
+              'Coming soon — badges, stats and settings will live '
               'here.',
         ),
       ),

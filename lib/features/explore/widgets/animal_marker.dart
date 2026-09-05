@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/animal.dart';
 import '../../../shared/models/rarity_tier.dart';
+import '../../../shared/widgets/animal_photo.dart';
 
 /// A map marker: a circular animal photo ringed in its rarity colour, with
 /// a soft drop shadow and a bounce-in entrance.
@@ -52,10 +53,10 @@ class AnimalMarker extends StatelessWidget {
             ],
           ),
           child: ClipOval(
-            child: Image.asset(
-              animal.photoUrl,
+            child: AnimalPhoto(
+              path: animal.photoUrl,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
+              fallback: () => Container(
                 color: ringColor.withValues(alpha: 0.25),
                 alignment: Alignment.center,
                 child: Icon(Icons.pets, color: ringColor, size: size * 0.5),

@@ -52,6 +52,9 @@ dependencies:
   # depend_on_referenced_packages; pinned to the version vector_map_tiles
   # 9.0.0-beta.13 already resolves, so this changes no dependency version.
   vector_tile_renderer: 6.1.0
+  camera: ^0.12.1
+  flutter_image_compress: ^2.5.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

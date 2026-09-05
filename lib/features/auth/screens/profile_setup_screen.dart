@@ -68,14 +68,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           CircleAvatar(
             radius: 36,
             backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-            foregroundImage:
-                user?.photoUrl == null ? null : NetworkImage(user!.photoUrl!),
+            foregroundImage: user?.photoUrl == null
+                ? null
+                : NetworkImage(user!.photoUrl!),
             child: Text(
               _initial(user?.displayName),
               style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary),
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -91,10 +93,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _finish,
-            child: const Text('Start spotting'),
-          ),
+          FilledButton(onPressed: _finish, child: const Text('Start spotting')),
         ],
       ),
     );

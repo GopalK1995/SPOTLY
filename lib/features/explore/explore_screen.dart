@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/maps/spotly_map_view.dart';
 import '../../core/theme/app_colors.dart';
@@ -62,11 +63,25 @@ class ExploreScreen extends ConsumerWidget {
               if (ref.watch(currentPositionProvider).value != null)
                 Positioned(
                   right: 16,
-                  bottom: 24 + MediaQuery.of(context).padding.bottom,
+                  bottom: 96 + MediaQuery.of(context).padding.bottom,
                   child: RecentreButton(
                     onPressed: () => ref.invalidate(mapCentreProvider),
                   ),
                 ),
+              // Capture is the primary action, so it takes the primary
+              // position and recentre moves above it. The Google Maps
+              // arrangement, for the same reason.
+              Positioned(
+                right: 16,
+                bottom: 24 + MediaQuery.of(context).padding.bottom,
+                child: FloatingActionButton(
+                  onPressed: () => context.push('/capture'),
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  tooltip: 'Spot an animal',
+                  child: const Icon(Icons.add_a_photo_outlined),
+                ),
+              ),
             ],
           ),
         (AsyncError(), _, _) ||

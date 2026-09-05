@@ -2123,7 +2123,7 @@ Step 7 is DoD #7 and the one that would otherwise ship broken and invisible.
 - [ ] **Step 3: Check the stored photo was compressed**
 
 ```bash
-adb shell "run-as tech.spotly.spotly ls -l files/photos"
+adb shell "run-as tech.spotly.spotly ls -l app_flutter/photos"
 ```
 
 Expected: a JPEG well under 1 MB. An uncompressed 12MP shot is ~4 MB; if the file is that big, compression silently fell back.
@@ -2142,7 +2142,7 @@ Expected: coordinates near but **not equal to** `12.9716, 77.5946`, and identica
 Start a capture, take a photo, press back, choose **Discard**. Then:
 
 ```bash
-adb shell "run-as tech.spotly.spotly ls files/photos"
+adb shell "run-as tech.spotly.spotly ls app_flutter/photos"
 ```
 
 Expected: no new file from the abandoned capture.

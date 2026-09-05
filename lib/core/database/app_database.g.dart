@@ -1448,7 +1448,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
 }
 
 class $SightingsTable extends Sightings
-    with TableInfo<$SightingsTable, Sighting> {
+    with TableInfo<$SightingsTable, SightingRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1572,7 +1572,7 @@ class $SightingsTable extends Sightings
   static const String $name = 'sightings';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Sighting> instance, {
+    Insertable<SightingRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1657,9 +1657,9 @@ class $SightingsTable extends Sightings
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Sighting map(Map<String, dynamic> data, {String? tablePrefix}) {
+  SightingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Sighting(
+    return SightingRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1709,7 +1709,7 @@ class $SightingsTable extends Sightings
   }
 }
 
-class Sighting extends DataClass implements Insertable<Sighting> {
+class SightingRow extends DataClass implements Insertable<SightingRow> {
   final String id;
   final String animalId;
   final String userId;
@@ -1720,7 +1720,7 @@ class Sighting extends DataClass implements Insertable<Sighting> {
   final String? notes;
   final DateTime observedAt;
   final DateTime createdAt;
-  const Sighting({
+  const SightingRow({
     required this.id,
     required this.animalId,
     required this.userId,
@@ -1775,12 +1775,12 @@ class Sighting extends DataClass implements Insertable<Sighting> {
     );
   }
 
-  factory Sighting.fromJson(
+  factory SightingRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Sighting(
+    return SightingRow(
       id: serializer.fromJson<String>(json['id']),
       animalId: serializer.fromJson<String>(json['animalId']),
       userId: serializer.fromJson<String>(json['userId']),
@@ -1812,7 +1812,7 @@ class Sighting extends DataClass implements Insertable<Sighting> {
     };
   }
 
-  Sighting copyWith({
+  SightingRow copyWith({
     String? id,
     String? animalId,
     String? userId,
@@ -1823,7 +1823,7 @@ class Sighting extends DataClass implements Insertable<Sighting> {
     Value<String?> notes = const Value.absent(),
     DateTime? observedAt,
     DateTime? createdAt,
-  }) => Sighting(
+  }) => SightingRow(
     id: id ?? this.id,
     animalId: animalId ?? this.animalId,
     userId: userId ?? this.userId,
@@ -1837,8 +1837,8 @@ class Sighting extends DataClass implements Insertable<Sighting> {
     observedAt: observedAt ?? this.observedAt,
     createdAt: createdAt ?? this.createdAt,
   );
-  Sighting copyWithCompanion(SightingsCompanion data) {
-    return Sighting(
+  SightingRow copyWithCompanion(SightingsCompanion data) {
+    return SightingRow(
       id: data.id.present ? data.id.value : this.id,
       animalId: data.animalId.present ? data.animalId.value : this.animalId,
       userId: data.userId.present ? data.userId.value : this.userId,
@@ -1858,7 +1858,7 @@ class Sighting extends DataClass implements Insertable<Sighting> {
 
   @override
   String toString() {
-    return (StringBuffer('Sighting(')
+    return (StringBuffer('SightingRow(')
           ..write('id: $id, ')
           ..write('animalId: $animalId, ')
           ..write('userId: $userId, ')
@@ -1889,7 +1889,7 @@ class Sighting extends DataClass implements Insertable<Sighting> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Sighting &&
+      (other is SightingRow &&
           other.id == this.id &&
           other.animalId == this.animalId &&
           other.userId == this.userId &&
@@ -1902,7 +1902,7 @@ class Sighting extends DataClass implements Insertable<Sighting> {
           other.createdAt == this.createdAt);
 }
 
-class SightingsCompanion extends UpdateCompanion<Sighting> {
+class SightingsCompanion extends UpdateCompanion<SightingRow> {
   final Value<String> id;
   final Value<String> animalId;
   final Value<String> userId;
@@ -1946,7 +1946,7 @@ class SightingsCompanion extends UpdateCompanion<Sighting> {
        lng = Value(lng),
        observedAt = Value(observedAt),
        createdAt = Value(createdAt);
-  static Insertable<Sighting> custom({
+  static Insertable<SightingRow> custom({
     Expression<String>? id,
     Expression<String>? animalId,
     Expression<String>? userId,
@@ -5456,14 +5456,17 @@ class $$SightingsTableTableManager
         RootTableManager<
           _$AppDatabase,
           $SightingsTable,
-          Sighting,
+          SightingRow,
           $$SightingsTableFilterComposer,
           $$SightingsTableOrderingComposer,
           $$SightingsTableAnnotationComposer,
           $$SightingsTableCreateCompanionBuilder,
           $$SightingsTableUpdateCompanionBuilder,
-          (Sighting, BaseReferences<_$AppDatabase, $SightingsTable, Sighting>),
-          Sighting,
+          (
+            SightingRow,
+            BaseReferences<_$AppDatabase, $SightingsTable, SightingRow>,
+          ),
+          SightingRow,
           PrefetchHooks Function()
         > {
   $$SightingsTableTableManager(_$AppDatabase db, $SightingsTable table)
@@ -5541,14 +5544,17 @@ typedef $$SightingsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $SightingsTable,
-      Sighting,
+      SightingRow,
       $$SightingsTableFilterComposer,
       $$SightingsTableOrderingComposer,
       $$SightingsTableAnnotationComposer,
       $$SightingsTableCreateCompanionBuilder,
       $$SightingsTableUpdateCompanionBuilder,
-      (Sighting, BaseReferences<_$AppDatabase, $SightingsTable, Sighting>),
-      Sighting,
+      (
+        SightingRow,
+        BaseReferences<_$AppDatabase, $SightingsTable, SightingRow>,
+      ),
+      SightingRow,
       PrefetchHooks Function()
     >;
 typedef $$AnimalCharacteristicsTableCreateCompanionBuilder =
