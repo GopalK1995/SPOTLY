@@ -156,6 +156,35 @@ class DriftAnimalRepository implements AnimalRepository {
     });
   }
 
+  @override
+  Future<void> confirmSighting(Sighting sighting) async {
+    await _db.transaction(() async {
+      await _db
+          .into(_db.sightings)
+          .insert(
+            SightingsCompanion.insert(
+              id: sighting.id,
+              animalId: sighting.animalId,
+              userId: sighting.userId,
+              photo: Value(sighting.photoPath),
+              lat: sighting.location.lat,
+              lng: sighting.location.lng,
+              healthObservation: Value(sighting.health.name),
+              notes: Value(sighting.note),
+              observedAt: sighting.observedAt,
+              createdAt: DateTime.now(),
+            ),
+          );
+
+      // `lastSeenAt` is the map's own copy of a fact the journey also holds.
+      // Leaving it stale would recreate, in a second column, exactly the
+      // inconsistency this phase exists to remove.
+      await (_db.update(_db.animals)
+            ..where((a) => a.id.equals(sighting.animalId)))
+          .write(AnimalsCompanion(lastSeenAt: Value(sighting.observedAt)));
+    });
+  }
+
   Animal _toModel(AnimalRow r, int sightingCount) => Animal(
     id: r.id,
     name: r.name,

@@ -1,0 +1,201 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/models/health_observation.dart';
+import '../../../shared/models/sighting.dart';
+import '../../../shared/utils/approximate_location.dart';
+import '../../auth/auth_providers.dart';
+import '../../explore/explore_providers.dart';
+import '../animal_providers.dart';
+
+/// §13's confirmation: "I found this animal" → "Is this Bruno?".
+///
+/// Two steps rather than one button, because a misidentification writes a
+/// sighting against the wrong animal and nothing later catches it. "No" is a
+/// real answer, and it leads to capture.
+Future<void> showConfirmSightingSheet(
+  BuildContext context,
+  String animalId,
+  String animalName,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => Padding(
+      padding: MediaQuery.of(sheetContext).viewInsets,
+      child: ConfirmSightingSheet(animalId: animalId, animalName: animalName),
+    ),
+  );
+}
+
+class ConfirmSightingSheet extends ConsumerStatefulWidget {
+  final String animalId;
+  final String animalName;
+
+  const ConfirmSightingSheet({
+    super.key,
+    required this.animalId,
+    required this.animalName,
+  });
+
+  @override
+  ConsumerState<ConfirmSightingSheet> createState() =>
+      _ConfirmSightingSheetState();
+}
+
+class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
+  bool _identified = false;
+  HealthObservation? _health;
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _save() async {
+    // Guarded rather than merely disabled: on a slow device both taps land
+    // before the first rebuild, and would write the sighting twice. The same
+    // trap Phase 3's publish hit.
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      final user = ref.read(authRepositoryProvider).currentUser;
+      if (user == null) throw StateError('not signed in');
+
+      final now = DateTime.now();
+      final exact =
+          await ref.read(locationServiceProvider).current() ?? defaultCentre;
+
+      await ref
+          .read(animalRepositoryProvider)
+          .confirmSighting(
+            Sighting(
+              id: 'sig-${now.microsecondsSinceEpoch}',
+              animalId: widget.animalId,
+              userId: user.id,
+              // No photo. §17 says a sighting *can* include one -- permissive,
+              // not mandatory. Requiring one would make this a second capture
+              // flow, and confirmations would stop happening.
+              photoPath: null,
+              // Fuzzed with the animal's own id, exactly as capture does, so a
+              // confirmation cannot reveal a location the discovery hid.
+              location: approximate(exact, widget.animalId),
+              health: _health!,
+              note: null,
+              observedAt: now,
+            ),
+          );
+
+      // What makes the card update without a restart. The map reads lastSeenAt
+      // and the derived count, so it needs invalidating too.
+      ref.invalidate(animalProfileProvider(widget.animalId));
+      ref.invalidate(nearbyAnimalsProvider);
+
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save that sighting. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _identified
+                ? 'How does ${widget.animalName} look?'
+                : 'Is this ${widget.animalName}?',
+            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 16),
+          if (!_identified)
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      // A different animal is a new discovery, not a
+                      // correction to this one.
+                      Navigator.of(context).pop();
+                      GoRouter.of(context).push('/capture');
+                    },
+                    child: const Text('No'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => setState(() => _identified = true),
+                    child: const Text('Yes'),
+                  ),
+                ),
+              ],
+            )
+          else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final o in HealthObservation.values)
+                  ChoiceChip(
+                    label: Text(o.label),
+                    selected: _health == o,
+                    onSelected: (_) => setState(() => _health = o),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // §14, verbatim, at the point of recording -- the same rule
+            // Phase 3's capture screen follows.
+            Text(
+              HealthObservation.disclaimer,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.35,
+                color: AppColors.ink.withValues(alpha: 0.5),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: const TextStyle(color: AppColors.injured)),
+            ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                // Disabled until an observation is chosen: §32's aggregate
+                // health data is the reason a confirmation is worth writing.
+                onPressed: (_health == null || _saving) ? null : _save,
+                child: _saving
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Confirm sighting'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

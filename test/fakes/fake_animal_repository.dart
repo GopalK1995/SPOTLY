@@ -41,6 +41,13 @@ class FakeAnimalRepository implements AnimalRepository {
 
   @override
   Future<AnimalProfile?> profile(String animalId) async => profiles[animalId];
+
+  /// Records what was confirmed so tests can assert on it.
+  final confirmed = <Sighting>[];
+
+  @override
+  Future<void> confirmSighting(Sighting sighting) async =>
+      confirmed.add(sighting);
 }
 
 /// Fails every call, for exercising the Explore screen's error state.
@@ -61,5 +68,8 @@ class ThrowingAnimalRepository implements AnimalRepository {
   }) async => throw Exception('no database');
   @override
   Future<AnimalProfile?> profile(String animalId) async =>
+      throw Exception('no database');
+  @override
+  Future<void> confirmSighting(Sighting sighting) async =>
       throw Exception('no database');
 }

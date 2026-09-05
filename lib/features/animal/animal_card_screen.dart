@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/models/animal_profile.dart';
 import 'animal_providers.dart';
+import 'widgets/confirm_sighting_sheet.dart';
 import 'widgets/journey_timeline.dart';
 import 'widgets/observation_bars.dart';
 import 'widgets/rarity_header.dart';
@@ -136,6 +137,23 @@ class _Card extends StatelessWidget {
             journey: profile.journey,
             animalName: profile.animal.name,
             formatDate: formatDay,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              // The sheet is a ConsumerStatefulWidget and reads providers
+              // itself, so this card stays stateless and needs no ref.
+              onPressed: () => showConfirmSightingSheet(
+                context,
+                profile.animal.id,
+                profile.animal.name,
+              ),
+              icon: const Icon(Icons.visibility_outlined),
+              label: Text('I found ${profile.animal.name}'),
+            ),
           ),
         ),
       ],
