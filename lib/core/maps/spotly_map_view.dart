@@ -197,7 +197,11 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
               );
             },
           ),
+          // Bottom-LEFT, not the package default of bottom-right: the
+          // Explore screen puts its recentre control in that corner, and
+          // an obscured attribution is a licence problem, not a layout nit.
           RichAttributionWidget(
+            alignment: AttributionAlignment.bottomLeft,
             attributions: [
               TextSourceAttribution(widget.tileProvider.attribution),
             ],
