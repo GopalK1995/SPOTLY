@@ -318,7 +318,17 @@ import 'package:spotly/core/maps/openfreemap_tile_provider.dart';
 tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
 ```
 
-`lib/main.dart` also constructs it; leave that for Task 2, which changes the same line for a second reason.
+`lib/main.dart` also constructs it — **fix it here too**:
+
+```dart
+// was: import 'core/maps/protomaps_tile_provider.dart';
+import 'core/maps/openfreemap_tile_provider.dart';
+
+// was: tileProviderProvider.overrideWithValue(const ProtomapsTileProvider()),
+tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+```
+
+An earlier draft deferred this to Task 2. That was wrong: deleting the class while `main.dart` still imports it leaves the tree un-analysable, so Task 1's own Step 13 (`flutter analyze && flutter test`) could not pass. Every task must end green.
 
 - [ ] **Step 10: Run the test to verify it passes**
 
@@ -446,17 +456,15 @@ Then replace the `TileLayer(...)` child with a `FutureBuilder`:
 dart -e "import 'dart:convert';import 'dart:io';void main(){final s=jsonDecode(File('assets/map/spotly_bright.json').readAsStringSync());print((s['sources'] as Map).keys.toList());}"
 ```
 
-- [ ] **Step 2: Point the app at the new provider**
+- [ ] **Step 2: Confirm the app already points at the new provider**
 
-In `lib/main.dart`, change the import and the override:
+Task 1 fixed `lib/main.dart` when it deleted `ProtomapsTileProvider`. Verify rather than repeat:
 
-```dart
-// was: import 'core/maps/protomaps_tile_provider.dart';
-import 'core/maps/openfreemap_tile_provider.dart';
-
-// was: tileProviderProvider.overrideWithValue(const ProtomapsTileProvider()),
-tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+```bash
+grep -n "TileProvider" lib/main.dart
 ```
+
+Expected: `OpenFreeMapTileProvider`, no mention of Protomaps. If Protomaps is still there, Task 1 was left incomplete — fix it here.
 
 - [ ] **Step 3: Verify it compiles and the suite still passes**
 
@@ -758,6 +766,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotly/core/maps/openfreemap_tile_provider.dart';
+import 'package:spotly/core/maps/spotly_map_view.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/features/explore/explore_screen.dart';
 import 'package:spotly/features/explore/widgets/recentre_button.dart';
@@ -785,9 +794,17 @@ void main() {
     await tester.pumpAndSettle();
 
     // A SafeArea wrapping the whole body is what produced the mint band.
-    // Controls may still be inset; the map itself must not be.
-    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.extendBodyBehindAppBar, isTrue);
+    // Assert the absence of that ancestor rather than a Scaffold flag:
+    // `extendBodyBehindAppBar` is inert on a Scaffold with no AppBar, so
+    // asserting it would pass while proving nothing.
+    expect(
+      find.ancestor(
+        of: find.byType(SpotlyMapView),
+        matching: find.byType(SafeArea),
+      ),
+      findsNothing,
+      reason: 'the map must reach the top of the screen',
+    );
   });
 
   testWidgets('a recentre control is offered', (tester) async {
