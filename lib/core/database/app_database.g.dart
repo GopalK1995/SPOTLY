@@ -394,6 +394,17 @@ class $SpeciesTableTable extends SpeciesTable
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _groupNameMeta = const VerificationMeta(
+    'groupName',
+  );
+  @override
+  late final GeneratedColumn<String> groupName = GeneratedColumn<String>(
+    'group_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -402,6 +413,7 @@ class $SpeciesTableTable extends SpeciesTable
     rarity,
     icon,
     active,
+    groupName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -458,6 +470,12 @@ class $SpeciesTableTable extends SpeciesTable
         active.isAcceptableOrUnknown(data['active']!, _activeMeta),
       );
     }
+    if (data.containsKey('group_name')) {
+      context.handle(
+        _groupNameMeta,
+        groupName.isAcceptableOrUnknown(data['group_name']!, _groupNameMeta),
+      );
+    }
     return context;
   }
 
@@ -491,6 +509,10 @@ class $SpeciesTableTable extends SpeciesTable
         DriftSqlType.bool,
         data['${effectivePrefix}active'],
       )!,
+      groupName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_name'],
+      ),
     );
   }
 
@@ -508,6 +530,18 @@ class SpeciesTableData extends DataClass
   final String rarity;
   final String icon;
   final bool active;
+
+  /// The collection shelf this species sits on: Dog, Cat, Bird, Insect,
+  /// Other. Distinct from [category], which is the taxonomic class — a cow and
+  /// a street dog are both Mammals and belong on different shelves.
+  ///
+  /// Named `groupName` because GROUP is an SQL keyword, and a column literally
+  /// called `group` depends on every generated statement quoting it.
+  ///
+  /// Nullable: a migration cannot add a NOT NULL column to a table that
+  /// already has rows without a default, and the seed fills it on the next
+  /// launch anyway.
+  final String? groupName;
   const SpeciesTableData({
     required this.id,
     required this.name,
@@ -515,6 +549,7 @@ class SpeciesTableData extends DataClass
     required this.rarity,
     required this.icon,
     required this.active,
+    this.groupName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -525,6 +560,9 @@ class SpeciesTableData extends DataClass
     map['rarity'] = Variable<String>(rarity);
     map['icon'] = Variable<String>(icon);
     map['active'] = Variable<bool>(active);
+    if (!nullToAbsent || groupName != null) {
+      map['group_name'] = Variable<String>(groupName);
+    }
     return map;
   }
 
@@ -536,6 +574,9 @@ class SpeciesTableData extends DataClass
       rarity: Value(rarity),
       icon: Value(icon),
       active: Value(active),
+      groupName: groupName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupName),
     );
   }
 
@@ -551,6 +592,7 @@ class SpeciesTableData extends DataClass
       rarity: serializer.fromJson<String>(json['rarity']),
       icon: serializer.fromJson<String>(json['icon']),
       active: serializer.fromJson<bool>(json['active']),
+      groupName: serializer.fromJson<String?>(json['groupName']),
     );
   }
   @override
@@ -563,6 +605,7 @@ class SpeciesTableData extends DataClass
       'rarity': serializer.toJson<String>(rarity),
       'icon': serializer.toJson<String>(icon),
       'active': serializer.toJson<bool>(active),
+      'groupName': serializer.toJson<String?>(groupName),
     };
   }
 
@@ -573,6 +616,7 @@ class SpeciesTableData extends DataClass
     String? rarity,
     String? icon,
     bool? active,
+    Value<String?> groupName = const Value.absent(),
   }) => SpeciesTableData(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -580,6 +624,7 @@ class SpeciesTableData extends DataClass
     rarity: rarity ?? this.rarity,
     icon: icon ?? this.icon,
     active: active ?? this.active,
+    groupName: groupName.present ? groupName.value : this.groupName,
   );
   SpeciesTableData copyWithCompanion(SpeciesTableCompanion data) {
     return SpeciesTableData(
@@ -589,6 +634,7 @@ class SpeciesTableData extends DataClass
       rarity: data.rarity.present ? data.rarity.value : this.rarity,
       icon: data.icon.present ? data.icon.value : this.icon,
       active: data.active.present ? data.active.value : this.active,
+      groupName: data.groupName.present ? data.groupName.value : this.groupName,
     );
   }
 
@@ -600,13 +646,15 @@ class SpeciesTableData extends DataClass
           ..write('category: $category, ')
           ..write('rarity: $rarity, ')
           ..write('icon: $icon, ')
-          ..write('active: $active')
+          ..write('active: $active, ')
+          ..write('groupName: $groupName')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, category, rarity, icon, active);
+  int get hashCode =>
+      Object.hash(id, name, category, rarity, icon, active, groupName);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -616,7 +664,8 @@ class SpeciesTableData extends DataClass
           other.category == this.category &&
           other.rarity == this.rarity &&
           other.icon == this.icon &&
-          other.active == this.active);
+          other.active == this.active &&
+          other.groupName == this.groupName);
 }
 
 class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
@@ -626,6 +675,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
   final Value<String> rarity;
   final Value<String> icon;
   final Value<bool> active;
+  final Value<String?> groupName;
   final Value<int> rowid;
   const SpeciesTableCompanion({
     this.id = const Value.absent(),
@@ -634,6 +684,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
     this.rarity = const Value.absent(),
     this.icon = const Value.absent(),
     this.active = const Value.absent(),
+    this.groupName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SpeciesTableCompanion.insert({
@@ -643,6 +694,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
     required String rarity,
     required String icon,
     this.active = const Value.absent(),
+    this.groupName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -656,6 +708,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
     Expression<String>? rarity,
     Expression<String>? icon,
     Expression<bool>? active,
+    Expression<String>? groupName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -665,6 +718,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
       if (rarity != null) 'rarity': rarity,
       if (icon != null) 'icon': icon,
       if (active != null) 'active': active,
+      if (groupName != null) 'group_name': groupName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -676,6 +730,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
     Value<String>? rarity,
     Value<String>? icon,
     Value<bool>? active,
+    Value<String?>? groupName,
     Value<int>? rowid,
   }) {
     return SpeciesTableCompanion(
@@ -685,6 +740,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
       rarity: rarity ?? this.rarity,
       icon: icon ?? this.icon,
       active: active ?? this.active,
+      groupName: groupName ?? this.groupName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -710,6 +766,9 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
     if (active.present) {
       map['active'] = Variable<bool>(active.value);
     }
+    if (groupName.present) {
+      map['group_name'] = Variable<String>(groupName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -725,6 +784,7 @@ class SpeciesTableCompanion extends UpdateCompanion<SpeciesTableData> {
           ..write('rarity: $rarity, ')
           ..write('icon: $icon, ')
           ..write('active: $active, ')
+          ..write('groupName: $groupName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -864,6 +924,17 @@ class $AnimalsTable extends Animals with TableInfo<$AnimalsTable, AnimalRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _discoveryPlaceMeta = const VerificationMeta(
+    'discoveryPlace',
+  );
+  @override
+  late final GeneratedColumn<String> discoveryPlace = GeneratedColumn<String>(
+    'discovery_place',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -878,6 +949,7 @@ class $AnimalsTable extends Animals with TableInfo<$AnimalsTable, AnimalRow> {
     sightingCount,
     lastSeenAt,
     createdAt,
+    discoveryPlace,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -990,6 +1062,15 @@ class $AnimalsTable extends Animals with TableInfo<$AnimalsTable, AnimalRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('discovery_place')) {
+      context.handle(
+        _discoveryPlaceMeta,
+        discoveryPlace.isAcceptableOrUnknown(
+          data['discovery_place']!,
+          _discoveryPlaceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1047,6 +1128,10 @@ class $AnimalsTable extends Animals with TableInfo<$AnimalsTable, AnimalRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      discoveryPlace: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}discovery_place'],
+      ),
     );
   }
 
@@ -1069,6 +1154,15 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
   final int sightingCount;
   final DateTime lastSeenAt;
   final DateTime createdAt;
+
+  /// Where this animal was discovered, as a locality — "Basavanagudi".
+  ///
+  /// Resolved once at capture and never again; the collection reads this
+  /// string rather than geocoding, so it works offline. Null when the device
+  /// had no connectivity at capture, which is a normal case and not an error.
+  ///
+  /// Derived from the *approximate* position, never the exact one (§22).
+  final String? discoveryPlace;
   const AnimalRow({
     required this.id,
     required this.name,
@@ -1082,6 +1176,7 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
     required this.sightingCount,
     required this.lastSeenAt,
     required this.createdAt,
+    this.discoveryPlace,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1100,6 +1195,9 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
     map['sighting_count'] = Variable<int>(sightingCount);
     map['last_seen_at'] = Variable<DateTime>(lastSeenAt);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || discoveryPlace != null) {
+      map['discovery_place'] = Variable<String>(discoveryPlace);
+    }
     return map;
   }
 
@@ -1119,6 +1217,9 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
       sightingCount: Value(sightingCount),
       lastSeenAt: Value(lastSeenAt),
       createdAt: Value(createdAt),
+      discoveryPlace: discoveryPlace == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discoveryPlace),
     );
   }
 
@@ -1140,6 +1241,7 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
       sightingCount: serializer.fromJson<int>(json['sightingCount']),
       lastSeenAt: serializer.fromJson<DateTime>(json['lastSeenAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      discoveryPlace: serializer.fromJson<String?>(json['discoveryPlace']),
     );
   }
   @override
@@ -1158,6 +1260,7 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
       'sightingCount': serializer.toJson<int>(sightingCount),
       'lastSeenAt': serializer.toJson<DateTime>(lastSeenAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'discoveryPlace': serializer.toJson<String?>(discoveryPlace),
     };
   }
 
@@ -1174,6 +1277,7 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
     int? sightingCount,
     DateTime? lastSeenAt,
     DateTime? createdAt,
+    Value<String?> discoveryPlace = const Value.absent(),
   }) => AnimalRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1187,6 +1291,9 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
     sightingCount: sightingCount ?? this.sightingCount,
     lastSeenAt: lastSeenAt ?? this.lastSeenAt,
     createdAt: createdAt ?? this.createdAt,
+    discoveryPlace: discoveryPlace.present
+        ? discoveryPlace.value
+        : this.discoveryPlace,
   );
   AnimalRow copyWithCompanion(AnimalsCompanion data) {
     return AnimalRow(
@@ -1210,6 +1317,9 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
           ? data.lastSeenAt.value
           : this.lastSeenAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      discoveryPlace: data.discoveryPlace.present
+          ? data.discoveryPlace.value
+          : this.discoveryPlace,
     );
   }
 
@@ -1227,7 +1337,8 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
           ..write('status: $status, ')
           ..write('sightingCount: $sightingCount, ')
           ..write('lastSeenAt: $lastSeenAt, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('discoveryPlace: $discoveryPlace')
           ..write(')'))
         .toString();
   }
@@ -1246,6 +1357,7 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
     sightingCount,
     lastSeenAt,
     createdAt,
+    discoveryPlace,
   );
   @override
   bool operator ==(Object other) =>
@@ -1262,7 +1374,8 @@ class AnimalRow extends DataClass implements Insertable<AnimalRow> {
           other.status == this.status &&
           other.sightingCount == this.sightingCount &&
           other.lastSeenAt == this.lastSeenAt &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.discoveryPlace == this.discoveryPlace);
 }
 
 class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
@@ -1278,6 +1391,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
   final Value<int> sightingCount;
   final Value<DateTime> lastSeenAt;
   final Value<DateTime> createdAt;
+  final Value<String?> discoveryPlace;
   final Value<int> rowid;
   const AnimalsCompanion({
     this.id = const Value.absent(),
@@ -1292,6 +1406,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
     this.sightingCount = const Value.absent(),
     this.lastSeenAt = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.discoveryPlace = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AnimalsCompanion.insert({
@@ -1307,6 +1422,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
     this.sightingCount = const Value.absent(),
     required DateTime lastSeenAt,
     required DateTime createdAt,
+    this.discoveryPlace = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1330,6 +1446,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
     Expression<int>? sightingCount,
     Expression<DateTime>? lastSeenAt,
     Expression<DateTime>? createdAt,
+    Expression<String>? discoveryPlace,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1345,6 +1462,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
       if (sightingCount != null) 'sighting_count': sightingCount,
       if (lastSeenAt != null) 'last_seen_at': lastSeenAt,
       if (createdAt != null) 'created_at': createdAt,
+      if (discoveryPlace != null) 'discovery_place': discoveryPlace,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1362,6 +1480,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
     Value<int>? sightingCount,
     Value<DateTime>? lastSeenAt,
     Value<DateTime>? createdAt,
+    Value<String?>? discoveryPlace,
     Value<int>? rowid,
   }) {
     return AnimalsCompanion(
@@ -1377,6 +1496,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
       sightingCount: sightingCount ?? this.sightingCount,
       lastSeenAt: lastSeenAt ?? this.lastSeenAt,
       createdAt: createdAt ?? this.createdAt,
+      discoveryPlace: discoveryPlace ?? this.discoveryPlace,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1420,6 +1540,9 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (discoveryPlace.present) {
+      map['discovery_place'] = Variable<String>(discoveryPlace.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1441,6 +1564,7 @@ class AnimalsCompanion extends UpdateCompanion<AnimalRow> {
           ..write('sightingCount: $sightingCount, ')
           ..write('lastSeenAt: $lastSeenAt, ')
           ..write('createdAt: $createdAt, ')
+          ..write('discoveryPlace: $discoveryPlace, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4716,6 +4840,7 @@ typedef $$SpeciesTableTableCreateCompanionBuilder =
       required String rarity,
       required String icon,
       Value<bool> active,
+      Value<String?> groupName,
       Value<int> rowid,
     });
 typedef $$SpeciesTableTableUpdateCompanionBuilder =
@@ -4726,6 +4851,7 @@ typedef $$SpeciesTableTableUpdateCompanionBuilder =
       Value<String> rarity,
       Value<String> icon,
       Value<bool> active,
+      Value<String?> groupName,
       Value<int> rowid,
     });
 
@@ -4765,6 +4891,11 @@ class $$SpeciesTableTableFilterComposer
 
   ColumnFilters<bool> get active => $composableBuilder(
     column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupName => $composableBuilder(
+    column: $table.groupName,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4807,6 +4938,11 @@ class $$SpeciesTableTableOrderingComposer
     column: $table.active,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get groupName => $composableBuilder(
+    column: $table.groupName,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SpeciesTableTableAnnotationComposer
@@ -4835,6 +4971,9 @@ class $$SpeciesTableTableAnnotationComposer
 
   GeneratedColumn<bool> get active =>
       $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<String> get groupName =>
+      $composableBuilder(column: $table.groupName, builder: (column) => column);
 }
 
 class $$SpeciesTableTableTableManager
@@ -4874,6 +5013,7 @@ class $$SpeciesTableTableTableManager
                 Value<String> rarity = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<bool> active = const Value.absent(),
+                Value<String?> groupName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SpeciesTableCompanion(
                 id: id,
@@ -4882,6 +5022,7 @@ class $$SpeciesTableTableTableManager
                 rarity: rarity,
                 icon: icon,
                 active: active,
+                groupName: groupName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4892,6 +5033,7 @@ class $$SpeciesTableTableTableManager
                 required String rarity,
                 required String icon,
                 Value<bool> active = const Value.absent(),
+                Value<String?> groupName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SpeciesTableCompanion.insert(
                 id: id,
@@ -4900,6 +5042,7 @@ class $$SpeciesTableTableTableManager
                 rarity: rarity,
                 icon: icon,
                 active: active,
+                groupName: groupName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4940,6 +5083,7 @@ typedef $$AnimalsTableCreateCompanionBuilder = AnimalsCompanion Function({
   Value<int> sightingCount,
   required DateTime lastSeenAt,
   required DateTime createdAt,
+  Value<String?> discoveryPlace,
   Value<int> rowid,
 });
 typedef $$AnimalsTableUpdateCompanionBuilder = AnimalsCompanion Function({
@@ -4955,6 +5099,7 @@ typedef $$AnimalsTableUpdateCompanionBuilder = AnimalsCompanion Function({
   Value<int> sightingCount,
   Value<DateTime> lastSeenAt,
   Value<DateTime> createdAt,
+  Value<String?> discoveryPlace,
   Value<int> rowid,
 });
 
@@ -5024,6 +5169,11 @@ class $$AnimalsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get discoveryPlace => $composableBuilder(
+    column: $table.discoveryPlace,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5096,6 +5246,11 @@ class $$AnimalsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get discoveryPlace => $composableBuilder(
+    column: $table.discoveryPlace,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AnimalsTableAnnotationComposer
@@ -5150,6 +5305,11 @@ class $$AnimalsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get discoveryPlace => $composableBuilder(
+    column: $table.discoveryPlace,
+    builder: (column) => column,
+  );
 }
 
 class $$AnimalsTableTableManager
@@ -5192,6 +5352,7 @@ class $$AnimalsTableTableManager
                 Value<int> sightingCount = const Value.absent(),
                 Value<DateTime> lastSeenAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> discoveryPlace = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AnimalsCompanion(
                 id: id,
@@ -5206,6 +5367,7 @@ class $$AnimalsTableTableManager
                 sightingCount: sightingCount,
                 lastSeenAt: lastSeenAt,
                 createdAt: createdAt,
+                discoveryPlace: discoveryPlace,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5222,6 +5384,7 @@ class $$AnimalsTableTableManager
                 Value<int> sightingCount = const Value.absent(),
                 required DateTime lastSeenAt,
                 required DateTime createdAt,
+                Value<String?> discoveryPlace = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AnimalsCompanion.insert(
                 id: id,
@@ -5236,6 +5399,7 @@ class $$AnimalsTableTableManager
                 sightingCount: sightingCount,
                 lastSeenAt: lastSeenAt,
                 createdAt: createdAt,
+                discoveryPlace: discoveryPlace,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

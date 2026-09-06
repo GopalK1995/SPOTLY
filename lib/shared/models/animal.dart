@@ -5,6 +5,11 @@ class Animal {
   final GeoPoint approxLocation;
   final int sightingCount;
   final DateTime lastSeenAt;
+
+  /// Where this animal was discovered — "Basavanagudi". Null when the device
+  /// had no connectivity at capture, which is ordinary rather than an error.
+  final String? discoveryPlace;
+
   const Animal({
     required this.id,
     required this.name,
@@ -13,5 +18,6 @@ class Animal {
     required this.photoUrl,
     required this.sightingCount,
     required this.lastSeenAt,
+    this.discoveryPlace,
   });
 }
