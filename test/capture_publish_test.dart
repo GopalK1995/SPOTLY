@@ -15,6 +15,7 @@ import 'fakes/fake_animal_repository.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_location_service.dart';
 import 'fakes/fake_photo_store.dart';
+import 'fakes/fake_place_name_service.dart';
 
 const _exact = GeoPoint(lat: 12.9716, lng: 77.5946);
 
@@ -26,14 +27,20 @@ final _user = SpotlyUser(
 
 late FakeAnimalRepository repo;
 late FakePhotoStore photos;
+late FakePlaceNameService placeNames;
 
-Widget _screen({Duration storeDelay = Duration.zero}) {
+Widget _screen({
+  Duration storeDelay = Duration.zero,
+  String? place = 'Basavanagudi',
+}) {
   repo = FakeAnimalRepository();
   photos = FakePhotoStore(delay: storeDelay);
+  placeNames = FakePlaceNameService(place: place);
   return ProviderScope(
     overrides: [
       animalRepositoryProvider.overrideWithValue(repo),
       photoStoreProvider.overrideWithValue(photos),
+      placeNameServiceProvider.overrideWithValue(placeNames),
       authRepositoryProvider.overrideWithValue(
         FakeAuthRepository(initialUser: _user),
       ),
@@ -151,6 +158,9 @@ void main() {
             ThrowingAnimalRepository(),
           ),
           photoStoreProvider.overrideWithValue(FakePhotoStore()),
+          placeNameServiceProvider.overrideWithValue(
+            FakePlaceNameService(place: 'Basavanagudi'),
+          ),
           authRepositoryProvider.overrideWithValue(
             FakeAuthRepository(initialUser: _user),
           ),
@@ -178,5 +188,43 @@ void main() {
 
     expect(find.textContaining('photo is still here'), findsOneWidget);
     expect(find.textContaining('Exception'), findsNothing);
+  });
+
+  testWidgets('the discovery carries the place it was made in', (tester) async {
+    await tester.pumpWidget(_screen());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+
+    expect(repo.published.single.animal.discoveryPlace, 'Basavanagudi');
+  });
+
+  testWidgets('the place is resolved from the fuzzed point, not the exact one', (
+    tester,
+  ) async {
+    // §22: a neighbourhood name derived from an already-fuzzed position cannot
+    // become an address. Geocoding the exact fix would undo Phase 3's fuzzing.
+    await tester.pumpWidget(_screen());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+
+    final asked = placeNames.asked.single;
+    final published = repo.published.single.animal.approxLocation;
+    expect(asked.lat, published.lat);
+    expect(asked.lng, published.lng);
+    expect(asked.lat, isNot(_exact.lat), reason: 'the exact fix was fuzzed');
+  });
+
+  testWidgets('a discovery with no place still publishes', (tester) async {
+    // Offline capture. The place is decoration; losing it must not lose the
+    // animal.
+    await tester.pumpWidget(_screen(place: null));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+
+    expect(repo.published, hasLength(1));
+    expect(repo.published.single.animal.discoveryPlace, isNull);
   });
 }

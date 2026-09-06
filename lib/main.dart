@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/auth/first_signin_handover.dart';
 import 'core/auth/supabase_auth_repository.dart';
 import 'core/camera/photo_store.dart';
+import 'core/location/platform_place_name_service.dart';
 import 'core/database/app_database.dart';
 import 'core/database/drift_animal_repository.dart';
 import 'core/database/seed_data.dart';
@@ -42,6 +43,9 @@ Future<void> main() async {
         locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
         tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
         photoStoreProvider.overrideWithValue(const FilePhotoStore()),
+        placeNameServiceProvider.overrideWithValue(
+          PlatformPlaceNameService(),
+        ),
         authRepositoryProvider.overrideWithValue(
           SupabaseAuthRepository(Supabase.instance.client),
         ),

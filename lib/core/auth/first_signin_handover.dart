@@ -4,20 +4,18 @@ import '../../shared/models/spotly_user.dart';
 import '../../shared/repositories/sign_in_handover.dart';
 import '../database/app_database.dart';
 
-/// Runs once, the first time a real user signs in on this device.
+/// Creates the local user row the first time someone signs in on this device.
 ///
-/// The Phase 0 seed writes 30 animals owned by [seedOwnerId] and no user row
-/// at all, so that owner id points at nothing. This creates the real user row
-/// and moves those animals onto it — without which Phase 5's "animals I
-/// discovered" collection would be empty for every user.
+/// It used to also reassign the seeded animals and sightings onto the new
+/// user, so that "animals I discovered" was not empty. Phase 5 removed that:
+/// the collection contains only what you captured yourself, and handing you
+/// thirty animals you did not find is the thing it exists to avoid. Seeded
+/// data belongs to the seeded discoverers now, written that way by
+/// `seedIfEmpty`, so there is nothing left to claim.
 ///
-/// Since Phase 4 it moves the seeded *sightings* as well: the backfill writes
-/// each animal's discovery against the same placeholder, and the animal card
-/// names whoever recorded that first sighting.
+/// The early return is still load-bearing — it stops a later session restore
+/// from overwriting the original `createdAt`.
 class FirstSignInHandover implements SignInHandover {
-  /// The placeholder `createdBy` written by `seedIfEmpty`.
-  static const seedOwnerId = 'u1';
-
   final AppDatabase _db;
   const FirstSignInHandover(this._db);
 
@@ -43,21 +41,6 @@ class FirstSignInHandover implements SignInHandover {
               createdAt: user.createdAt,
             ),
           );
-
-      // Scoped to the placeholder owner rather than a blanket update, so a
-      // second user signing in finds nothing left to claim.
-      await (_db.update(_db.animals)
-            ..where((a) => a.createdBy.equals(seedOwnerId)))
-          .write(AnimalsCompanion(createdBy: Value(user.id)));
-
-      // Sightings are seeded data too, since Phase 4's backfill. `seedIfEmpty`
-      // runs before anyone signs in, so each animal's discovery is attributed
-      // to the placeholder owner. Reassigning animals but not sightings would
-      // leave the card's "first discovered by" pointing at a user row that
-      // never existed.
-      await (_db.update(_db.sightings)
-            ..where((s) => s.userId.equals(seedOwnerId)))
-          .write(SightingsCompanion(userId: Value(user.id)));
 
       await _db
           .into(_db.syncState)

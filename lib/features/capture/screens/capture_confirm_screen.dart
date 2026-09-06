@@ -47,6 +47,13 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
       // Fuzz once, use for both rows. The exact point is never written.
       final published = approximate(exact, animalId);
 
+      // The *approximate* point, never the exact one: a neighbourhood name
+      // derived from an already-fuzzed position cannot become an address
+      // (§22). `describe` is contracted never to throw and is internally
+      // bounded, so the worst case here is a null after five seconds -- the
+      // discovery saves either way.
+      final place = await ref.read(placeNameServiceProvider).describe(published);
+
       final photoPath = await ref
           .read(photoStoreProvider)
           .save(draft.photoPath!, animalId);
@@ -62,6 +69,7 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
               approxLocation: published,
               sightingCount: 1,
               lastSeenAt: now,
+              discoveryPlace: place,
             ),
             sighting: Sighting(
               id: 'sig-${now.microsecondsSinceEpoch}',

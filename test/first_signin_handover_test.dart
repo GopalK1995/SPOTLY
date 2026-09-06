@@ -35,38 +35,37 @@ void main() {
     await db.close();
   });
 
-  test('reassigns every seeded animal off the placeholder owner', () async {
+  test('does not claim seeded animals', () async {
+    // Inverted in Phase 5. The handover used to reassign these so that
+    // "animals I discovered" was not empty; the collection now starts empty on
+    // purpose, and handing you thirty animals you did not find is the thing it
+    // exists to avoid.
     final db = await _seededDb();
     await FirstSignInHandover(db).run(_alice);
 
     final animals = await db.select(db.animals).get();
     expect(animals, hasLength(30));
-    expect(animals.every((a) => a.createdBy == 'sb-uuid-1'), isTrue);
     expect(
-      animals.any((a) => a.createdBy == FirstSignInHandover.seedOwnerId),
+      animals.any((a) => a.createdBy == 'sb-uuid-1'),
       isFalse,
+      reason: 'a claimed animal appears in a collection that did not earn it',
     );
 
     await db.close();
   });
 
-  test('the handover also reassigns seeded sightings', () async {
-    // seedIfEmpty runs before sign-in, so each animal's backfilled discovery
-    // is attributed to the placeholder owner. Reassigning animals but not
-    // sightings would leave the card's "first discovered by" pointing at a
-    // user row that never existed.
+  test('does not claim seeded sightings', () async {
+    // Inverted alongside the animals. Phase 4 added this to close an ordering
+    // trap: seeded sightings pointed at a placeholder with no user row. Phase
+    // 5 closes it at the source instead -- the seed writes a real discoverer,
+    // so there is nothing left to reassign.
     final db = await _seededDb();
     await FirstSignInHandover(db).run(_alice);
-
-    final orphaned = await (db.select(
-      db.sightings,
-    )..where((s) => s.userId.equals(FirstSignInHandover.seedOwnerId))).get();
-    expect(orphaned, isEmpty);
 
     final mine = await (db.select(
       db.sightings,
     )..where((s) => s.userId.equals('sb-uuid-1'))).get();
-    expect(mine, hasLength(30), reason: 'one discovery per seeded animal');
+    expect(mine, isEmpty);
 
     await db.close();
   });
@@ -120,9 +119,29 @@ void main() {
     },
   );
 
-  test('does not touch animals a different user already owns', () async {
+  test('a second sign-in does not steal the first user discoveries', () async {
+    // Rewritten in Phase 5. It used to assert that every seeded animal stayed
+    // on Alice, which only held while the handover claimed them. The intent
+    // survives, so the test now gives Alice a real discovery of her own --
+    // the only kind she has now -- and checks Bob cannot take it.
     final db = await _seededDb();
     await FirstSignInHandover(db).run(_alice);
+
+    await db
+        .into(db.animals)
+        .insert(
+          AnimalsCompanion.insert(
+            id: 'a-alice',
+            name: 'Alice find',
+            speciesId: 's1',
+            primaryPhoto: 'assets/mock/dog.jpg',
+            createdBy: 'sb-uuid-1',
+            approxLat: 12.9,
+            approxLng: 77.5,
+            lastSeenAt: DateTime(2026, 9, 1),
+            createdAt: DateTime(2026, 9, 1),
+          ),
+        );
 
     await FirstSignInHandover(db).run(
       SpotlyUser(
@@ -132,12 +151,15 @@ void main() {
       ),
     );
 
-    final animals = await db.select(db.animals).get();
-    expect(
-      animals.every((a) => a.createdBy == 'sb-uuid-1'),
-      isTrue,
-      reason: 'Bob signing in must not steal Alice\'s discoveries',
-    );
+    final hers = await (db.select(
+      db.animals,
+    )..where((a) => a.id.equals('a-alice'))).getSingle();
+    expect(hers.createdBy, 'sb-uuid-1');
+
+    final bobs = await (db.select(
+      db.animals,
+    )..where((a) => a.createdBy.equals('sb-uuid-2'))).get();
+    expect(bobs, isEmpty, reason: 'Bob has discovered nothing yet');
 
     await db.close();
   });
