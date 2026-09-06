@@ -374,21 +374,41 @@ Species · **0 Areas**" — the animals predate place names, and the animal seed
 so they never received any. This is the state §2's "honest cost" predicted for an existing
 tester. A fresh install does not have it.
 
-### Not verified — needs a signed-in session
+### The UI, verified on device
 
-`pm clear` removed the session, and signing in is a browser OAuth flow requiring the
-account owner's own credentials, which the assistant does not enter. Outstanding:
+Signed in on the fresh install, then driven through the whole flow.
 
-- **DoD 1** — the empty field guide on screen, and that it does not read as an error
-- **DoD 2** — capturing an animal placing it on the right shelf
-- **DoD 5** — a discovery carrying a real place name online, and saving anyway offline
-- **DoD 6** — a collection card opening the Phase 4 animal card
+| Check | Result |
+|---|---|
+| **DoD 10 after sign-in** | `animals where created_by not like 'seed-%'` → **0**. The handover claimed nothing ✅ |
+| **DoD 1** — the empty field guide | "0 Discovered · 0 of 17 Species · 0 Areas" above "Spot your first animal to start your field guide." Reads as an invitation, not an error ✅ |
+| **DoD 2** — capture lands on the right shelf | Street Dog "Shadow" → **Dog** shelf, real photo ✅ |
+| **DoD 5** online | `discovery_place = Bengaluru`, published in **6.6s** ✅ |
+| **DoD 5** offline | Aeroplane mode: `discovery_place = <null>` and **the discovery saved anyway**, in 10.2s ✅ |
+| **DoD 6** — card tap-through | Opens the Phase 4 animal card unchanged ✅ |
+| Stats after two captures | "2 Discovered · 2 of 17 · **1 Areas**" — the offline capture counts as a discovery but not as an area ✅ |
+| Shelf order | Dog then Bird, the fixed order rather than insertion order ✅ |
 
-The read path is covered by the SQL above and by 183 tests; the write path by the capture
-tests including the two that hold §22's privacy rule. What remains unproven is how the
-empty state *looks*, which the spec's §7 called the screen deserving the most design
-attention.
+That "1 Areas" against two discoveries is the null-place rule from Task 3, holding on
+hardware rather than only in a unit test.
+
+### Two things worth knowing
+
+**The place resolved to the city, not a neighbourhood.** The emulator's synthetic location
+has no `subLocality`, so `PlatformPlaceNameService` fell through to `locality` and returned
+"Bengaluru". That is the designed fallback chain working, not a defect — but it means the
+neighbourhood-level naming the spec describes is still unproven, and will only show on a
+real device in a real city.
+
+**The offline capture took 10.2 seconds.** Bounded and successful, but slower than the
+online one: the geocoder spends its full five-second timeout before giving up. Phase 4's
+record already flagged that capture's *location* call is unbounded, unlike the confirm
+sheet's; this adds a second bounded-but-slow call in front of it. Worth revisiting if
+capture ever feels sluggish in the field — recorded rather than fixed, because it is
+Phase 3 code and outside this phase's scope.
 
 ### Full check
 
 `flutter analyze` clean · **183 tests pass** · APK builds.
+
+Every definition-of-done item is verified, ten of them on a device.
