@@ -8,7 +8,11 @@ class FakeGeofenceService implements GeofenceService {
   /// Whether [clear] has ever been called. The off switch asserts on this.
   bool cleared = false;
 
-  int permissionRequested = 0;
+  /// Counted rather than flagged, so a test can tell one prompt from a
+  /// prompt on every rebuild.
+  int permissionRequests = 0;
+
+  bool get permissionRequested => permissionRequests > 0;
 
   /// Whether background location is granted. False is the interesting case:
   /// the switch can stay on while the permission is revoked in system
@@ -22,7 +26,7 @@ class FakeGeofenceService implements GeofenceService {
 
   @override
   Future<bool> requestPermission() async {
-    permissionRequested++;
+    permissionRequests++;
     return granted;
   }
 

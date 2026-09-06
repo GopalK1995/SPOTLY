@@ -14,8 +14,7 @@ class FakeNotificationPrefs implements NotificationPrefs {
   }
 
   @override
-  Future<bool> isEnabled(NotificationChannel channel) async =>
-      values[channel]!;
+  Future<bool> isEnabled(NotificationChannel channel) async => values[channel]!;
 
   @override
   Future<void> setEnabled(NotificationChannel channel, bool value) async =>
