@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../auth/auth_providers.dart';
 import 'friend_providers.dart';
 import 'widgets/friend_row.dart';
+import 'widgets/nearby_prompt.dart';
 
 /// People, and their animals — PRD §16.
 ///
@@ -36,6 +37,7 @@ class FriendsScreen extends ConsumerWidget {
       );
     }
 
+    final nearby = ref.watch(nearbyFriendAnimalsProvider);
     final mine = friends.value ?? const [];
     final others = addable.value ?? const [];
 
@@ -55,6 +57,12 @@ class FriendsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
+            // Above the friend list on purpose: the point of the tab is to
+            // send you outside, not to browse people (§16).
+            if ((nearby.value ?? const []).isNotEmpty) ...[
+              NearbyPrompt(finds: nearby.value!),
+              const SizedBox(height: 10),
+            ],
             if (mine.isNotEmpty) ...[
               const _Heading('FRIENDS'),
               Container(

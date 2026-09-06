@@ -2,16 +2,21 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotly/core/database/app_database.dart';
 import 'package:spotly/core/database/drift_collection_repository.dart';
+import 'package:spotly/core/database/drift_friend_repository.dart';
 
 import 'support/collection_fixtures.dart';
 
-Future<void> _confirm(AppDatabase db, String id) async {
+Future<void> _confirm(
+  AppDatabase db,
+  String id, {
+  String animalId = 'a1',
+}) async {
   await db
       .into(db.sightings)
       .insert(
         SightingsCompanion.insert(
           id: id,
-          animalId: 'a1',
+          animalId: animalId,
           userId: me,
           lat: 12.9,
           lng: 77.5,
@@ -129,15 +134,18 @@ void main() {
     await db.close();
   });
 
-  test('Friend Finder is locked, not merely unearned', () async {
-    // Friends are Phase 6. A progress bar stuck at 0/10 with no way to move it
-    // reads as broken, so the screen needs to tell the two apart.
+  test('Friend Finder is unearned but no longer locked', () async {
+    // Inverted in Phase 6. It shipped locked in Phase 5 because friends did
+    // not exist and a bar stuck at 0/10 with no way to move it reads as
+    // broken. Friends exist now, so it is an ordinary unearned badge with a
+    // goal you can actually walk toward.
     final db = await seededDbWithMe();
     final b = (await DriftCollectionRepository(
       db,
     ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
-    expect(b.locked, isTrue);
+    expect(b.locked, isFalse);
     expect(b.earned, isFalse);
+    expect(b.progress, 0);
 
     await db.close();
   });
@@ -189,6 +197,62 @@ void main() {
       db,
     ).badges(me)).firstWhere((x) => x.id == 'b-first-spot');
     expect(b.earned, isFalse);
+
+    await db.close();
+  });
+
+  test('Friend Finder counts confirmations on friends animals', () async {
+    // Unlocked in Phase 6. Phase 5 shipped it hardcoded locked, because
+    // friends did not exist.
+    final db = await seededDbWithMe();
+
+    // Befriend whoever the seed gave a1 to, rather than assuming which of the
+    // four it was -- that would break the next time the seed changes.
+    final owner = (await (db.select(
+      db.animals,
+    )..where((a) => a.id.equals('a1'))).getSingle()).createdBy;
+    await DriftFriendRepository(db).add(me, owner);
+
+    await _confirm(db, 'sig-f1');
+    await _confirm(db, 'sig-f2');
+
+    final b = (await DriftCollectionRepository(
+      db,
+    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    expect(b.locked, isFalse);
+    expect(b.progress, 2);
+    expect(b.target, 10);
+
+    await db.close();
+  });
+
+  test('a confirmation on a stranger animal does not count', () async {
+    // No friendship at all: the same confirmation must count for nothing.
+    final db = await seededDbWithMe();
+    await _confirm(db, 'sig-x');
+
+    final b = (await DriftCollectionRepository(
+      db,
+    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    expect(b.progress, 0);
+
+    await db.close();
+  });
+
+  test('a confirmation on my own animal is not a friend discovery', () async {
+    final db = await seededDbWithMe();
+    final owner = (await (db.select(
+      db.animals,
+    )..where((a) => a.id.equals('a1'))).getSingle()).createdBy;
+    await DriftFriendRepository(db).add(me, owner);
+
+    await discover(db, id: 'a-mine', speciesId: 's1');
+    await _confirm(db, 'sig-mine', animalId: 'a-mine');
+
+    final b = (await DriftCollectionRepository(
+      db,
+    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    expect(b.progress, 0, reason: 'my own animal is not a friend discovery');
 
     await db.close();
   });
