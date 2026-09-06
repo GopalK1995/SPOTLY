@@ -1,5 +1,6 @@
 import 'package:spotly/shared/models/animal.dart';
 import 'package:spotly/shared/models/collection_summary.dart';
+import 'package:spotly/shared/models/earned_badge.dart';
 import 'package:spotly/shared/models/geo_point.dart';
 import 'package:spotly/shared/models/rarity_tier.dart';
 import 'package:spotly/shared/repositories/collection_repository.dart';
@@ -68,6 +69,96 @@ class DriftCollectionRepository implements CollectionRepository {
       rarity: rarity,
       places: places.toList()..sort(),
     );
+  }
+
+  @override
+  Future<List<EarnedBadge>> badges(String userId) async {
+    final summary = await this.summary(userId);
+
+    final confirmations = await (_db.select(
+      _db.sightings,
+    )..where((s) => s.userId.equals(userId))).get();
+
+    var birds = 0;
+    for (final shelf in summary.shelves) {
+      if (shelf.name == 'Bird') birds += shelf.animals.length;
+    }
+
+    final rare =
+        (summary.rarity[RarityTier.rare] ?? 0) +
+        (summary.rarity[RarityTier.epic] ?? 0) +
+        (summary.rarity[RarityTier.legendary] ?? 0);
+
+    // Progress per §20, evaluated in Dart. The `criteria` string on the badge
+    // row is descriptive; parsing a mini-language would be inventing a feature
+    // the PRD has not asked for.
+    final progress = <String, (int, int, bool)>{
+      'b-first-spot': (summary.discovered, 1, false),
+      'b-collector': (summary.discovered, 25, false),
+      'b-bird-watcher': (birds, 10, false),
+      'b-rare-find': (rare, 1, false),
+      'b-explorer': (summary.areasExplored, 5, false),
+      'b-community-helper': (confirmations.length, 25, false),
+      // Friends are Phase 6. Locked, not stuck at 0/10.
+      'b-friend-finder': (0, 10, true),
+    };
+
+    final defs = await _db.select(_db.badges).get();
+    final dates = {
+      for (final r in await (_db.select(
+        _db.userBadges,
+      )..where((b) => b.userId.equals(userId))).get())
+        r.badgeId: r.earnedAt,
+    };
+
+    final out = <EarnedBadge>[];
+    for (final def in defs) {
+      // A badge the seed knows about but this code does not: locked, so it
+      // renders as "not yet" rather than throwing.
+      final (done, target, locked) = progress[def.id] ?? (0, 1, true);
+
+      final badge = EarnedBadge(
+        id: def.id,
+        name: def.name,
+        description: def.description,
+        icon: def.icon,
+        progress: done,
+        target: target,
+        locked: locked,
+        earnedAt: dates[def.id],
+      );
+
+      // Stamp the moment, once. A plain insert guarded by the absence of a
+      // date, not an upsert: an upsert would rewrite the original on every
+      // read, and "earned 5 Sep" would quietly become "earned today".
+      //
+      // A read that writes is unusual and deserves saying so. The alternative
+      // -- a separate "evaluate badges" call every screen must remember -- is
+      // the kind of thing that gets forgotten, leaving every date null.
+      if (badge.earned && dates[def.id] == null) {
+        // Truncated to whole seconds because that is all the column holds:
+        // Drift stores DateTime as a unix timestamp in seconds, so returning
+        // a microsecond-precision value here would not match what the next
+        // read brings back, and the badge's date would appear to change.
+        final now = DateTime.fromMillisecondsSinceEpoch(
+          DateTime.now().millisecondsSinceEpoch ~/ 1000 * 1000,
+        );
+        await _db
+            .into(_db.userBadges)
+            .insert(
+              UserBadgesCompanion.insert(
+                id: '$userId:${def.id}',
+                userId: userId,
+                badgeId: def.id,
+                earnedAt: now,
+              ),
+            );
+        out.add(badge.withDate(now));
+        continue;
+      }
+      out.add(badge);
+    }
+    return out;
   }
 
   /// `RarityTier.values.byName` throws on an unknown string. A row written by a

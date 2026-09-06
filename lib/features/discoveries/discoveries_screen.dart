@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../shared/models/collection_summary.dart';
+import '../../shared/models/earned_badge.dart';
 import '../../shared/models/species.dart';
 import '../explore/explore_providers.dart';
 import 'collection_providers.dart';
+import 'widgets/badge_wall.dart';
 import 'widgets/collection_stats.dart';
 import 'widgets/species_shelf.dart';
 
@@ -21,6 +23,7 @@ class DiscoveriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(collectionSummaryProvider);
     final species = ref.watch(speciesByIdProvider);
+    final badges = ref.watch(badgesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -33,6 +36,7 @@ class DiscoveriesScreen extends ConsumerWidget {
               ? const _Message('Sign in to start your field guide.')
               : _Guide(
                   summary: s,
+                  badges: badges.value ?? const [],
                   // The shelf cards need species for their rarity ring. An
                   // empty map while it loads is fine: the ring falls back to
                   // the primary colour rather than blocking the whole screen.
@@ -60,8 +64,13 @@ class _Message extends StatelessWidget {
 class _Guide extends StatelessWidget {
   final CollectionSummary summary;
   final Map<String, Species> species;
+  final List<EarnedBadge> badges;
 
-  const _Guide({required this.summary, required this.species});
+  const _Guide({
+    required this.summary,
+    required this.species,
+    required this.badges,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +101,10 @@ class _Guide extends StatelessWidget {
         else
           for (final shelf in summary.shelves)
             SpeciesShelf(shelf: shelf, species: species),
+        if (badges.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          BadgeWall(badges: badges),
+        ],
       ],
     );
   }

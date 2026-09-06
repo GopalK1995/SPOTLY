@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/models/collection_summary.dart';
+import '../../shared/models/earned_badge.dart';
 import '../../shared/repositories/collection_repository.dart';
 import '../auth/auth_providers.dart';
 
@@ -21,4 +22,14 @@ final collectionSummaryProvider = FutureProvider<CollectionSummary?>((
   final user = ref.watch(authRepositoryProvider).currentUser;
   if (user == null) return null;
   return ref.watch(collectionRepositoryProvider).summary(user.id);
+});
+
+/// The signed-in user's badges.
+///
+/// Kept separate from [collectionSummaryProvider] so a slow badge evaluation
+/// cannot hold up the shelves: the guide renders, the wall fills in.
+final badgesProvider = FutureProvider<List<EarnedBadge>>((ref) async {
+  final user = ref.watch(authRepositoryProvider).currentUser;
+  if (user == null) return const [];
+  return ref.watch(collectionRepositoryProvider).badges(user.id);
 });

@@ -7,6 +7,7 @@ import 'package:spotly/features/discoveries/discoveries_screen.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/shared/models/animal.dart';
 import 'package:spotly/shared/models/collection_summary.dart';
+import 'package:spotly/shared/models/earned_badge.dart';
 import 'package:spotly/shared/models/geo_point.dart';
 import 'package:spotly/shared/models/rarity_tier.dart';
 import 'package:spotly/shared/models/species.dart';
@@ -151,5 +152,68 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not load'), findsOneWidget);
+  });
+
+  testWidgets('the badge wall shows earned and locked differently', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        FakeCollectionRepository(
+          result: _summary(
+            shelves: [
+              Shelf(name: 'Dog', animals: [_animal('a1', 'Bruno')]),
+            ],
+            speciesCollected: 1,
+          ),
+          badges: [
+            EarnedBadge(
+              id: 'b-first-spot',
+              name: 'First Spot',
+              description: 'Your first discovery.',
+              icon: 'star',
+              progress: 1,
+              target: 1,
+              locked: false,
+              earnedAt: DateTime(2026, 9, 6),
+            ),
+            const EarnedBadge(
+              id: 'b-collector',
+              name: 'Collector',
+              description: '25 discoveries.',
+              icon: 'collection',
+              progress: 1,
+              target: 25,
+              locked: false,
+            ),
+            const EarnedBadge(
+              id: 'b-friend-finder',
+              name: 'Friend Finder',
+              description: '10 friend discoveries confirmed.',
+              icon: 'people',
+              progress: 0,
+              target: 10,
+              locked: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('BADGES'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('First Spot'), findsOneWidget);
+    expect(find.text('Earned 6 Sep'), findsOneWidget);
+
+    // Unearned shows a target to aim at.
+    expect(find.text('1/25'), findsOneWidget);
+
+    // Locked says why, and shows no bar to be stuck at.
+    expect(find.text('Coming with Friends'), findsOneWidget);
+    expect(find.text('0/10'), findsNothing);
   });
 }
