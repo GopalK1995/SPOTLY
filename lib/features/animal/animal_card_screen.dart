@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../shared/models/animal_profile.dart';
+import '../../shared/widgets/animal_photo.dart';
 import 'animal_providers.dart';
 import 'share_providers.dart';
 import 'widgets/share_card.dart';
@@ -299,9 +300,19 @@ class _ShareButtonState extends ConsumerState<_ShareButton> {
     if (_sharing) return;
     setState(() => _sharing = true);
     try {
+      // Resolve the photo *before* rendering, and decide synchronously
+      // whether there is one. The offscreen render paints a single frame, so
+      // an unresolved image draws neither the photo nor its fallback and the
+      // card comes out with an empty ring. Precaching alone is not enough: a
+      // missing asset never enters the cache, and its error path is async too.
+      final photo = await _resolvePhoto(widget.profile.animal.photoUrl);
+
       // The image is optional by design. If the offscreen render fails --
       // and it does, on some devices -- the text still goes.
-      final path = await ref.read(shareCardRendererProvider)(widget.profile);
+      final path = await ref.read(shareCardRendererProvider)(
+        widget.profile,
+        photo: photo,
+      );
       await ref.read(shareServiceProvider).share(
         text: shareTextFor(widget.profile),
         imagePath: path,
@@ -315,6 +326,14 @@ class _ShareButtonState extends ConsumerState<_ShareButton> {
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
+  }
+
+  /// The animal's image if it loads, null if it does not.
+  Future<ImageProvider?> _resolvePhoto(String path) async {
+    final provider = AnimalPhoto.providerFor(path);
+    var ok = true;
+    await precacheImage(provider, context, onError: (_, _) => ok = false);
+    return ok ? provider : null;
   }
 
   @override

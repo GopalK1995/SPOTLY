@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/models/animal_profile.dart';
@@ -15,7 +16,8 @@ final shareServiceProvider = Provider<ShareService>(
 /// depends on a real offscreen render *genuinely* failing passes for the wrong
 /// reason the next time Flutter changes, and there is no reliable way to force
 /// that failure anyway.
-typedef ShareCardRenderer = Future<String?> Function(AnimalProfile profile);
+typedef ShareCardRenderer =
+    Future<String?> Function(AnimalProfile profile, {ImageProvider? photo});
 
 final shareCardRendererProvider = Provider<ShareCardRenderer>(
   (ref) => throw UnimplementedError('overridden in main()'),

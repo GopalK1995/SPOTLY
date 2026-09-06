@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/models/animal_profile.dart';
-import '../../../shared/widgets/animal_photo.dart';
 
 /// PRD §23's card as plain text.
 ///
@@ -41,7 +40,16 @@ String shareTextFor(AnimalProfile profile) {
 class ShareCard extends StatelessWidget {
   final AnimalProfile profile;
 
-  const ShareCard({super.key, required this.profile});
+  /// An **already resolved** photo, or null to draw the paw fallback.
+  ///
+  /// Not a path: `Image.asset` and `Image.file` resolve asynchronously, and
+  /// this card is painted in a single offscreen frame. An unresolved image
+  /// draws neither the photo nor its `errorBuilder`, and the card came out
+  /// with an empty ring — found by looking at a rendered PNG, which no test
+  /// had caught. The caller resolves first and passes the outcome.
+  final ImageProvider? photo;
+
+  const ShareCard({super.key, required this.profile, this.photo});
 
   static const width = 600.0;
   static const height = 800.0;
@@ -91,14 +99,12 @@ class ShareCard extends StatelessWidget {
                 border: Border.all(color: colour, width: 6),
               ),
               child: ClipOval(
-                child: AnimalPhoto(
-                  path: profile.animal.photoUrl,
-                  fit: BoxFit.cover,
-                  fallback: () => ColoredBox(
-                    color: colour.withValues(alpha: 0.18),
-                    child: Icon(Icons.pets, color: colour, size: 96),
-                  ),
-                ),
+                child: photo == null
+                    ? ColoredBox(
+                        color: colour.withValues(alpha: 0.18),
+                        child: Icon(Icons.pets, color: colour, size: 96),
+                      )
+                    : Image(image: photo!, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(height: 32),

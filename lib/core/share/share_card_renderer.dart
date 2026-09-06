@@ -15,7 +15,10 @@ import 'package:spotly/shared/models/animal_profile.dart';
 ///
 /// The file goes to the temp directory, not documents: it is a hand-off, not a
 /// stored asset. `FilePhotoStore` owns everything that is kept.
-Future<String?> renderShareCard(AnimalProfile profile) async {
+Future<String?> renderShareCard(
+  AnimalProfile profile, {
+  ImageProvider? photo,
+}) async {
   try {
     final boundary = RenderRepaintBoundary();
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
@@ -42,7 +45,7 @@ Future<String?> renderShareCard(AnimalProfile profile) async {
             textDirection: TextDirection.ltr,
             child: MediaQuery(
               data: const MediaQueryData(),
-              child: ShareCard(profile: profile),
+              child: ShareCard(profile: profile, photo: photo),
             ),
           ),
         ).attachToRenderTree(buildOwner);

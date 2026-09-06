@@ -162,7 +162,7 @@ void main() {
 
   testWidgets('sharing sends the text and the rendered image', (tester) async {
     final share = FakeShareService();
-    await tester.pumpWidget(_screen(share, renderer: (_) async => '/tmp/x.png'));
+    await tester.pumpWidget(_screen(share, renderer: (_, {photo}) async => '/tmp/x.png'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.ios_share));
@@ -176,7 +176,7 @@ void main() {
     // Definition of done item 9. The fallback is the contract, not a nicety:
     // an offscreen RepaintBoundary does not work on every device.
     final share = FakeShareService();
-    await tester.pumpWidget(_screen(share, renderer: (_) async => null));
+    await tester.pumpWidget(_screen(share, renderer: (_, {photo}) async => null));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.ios_share));
@@ -190,7 +190,7 @@ void main() {
     // Item 10, at the seam where it actually leaves: what the service is
     // handed, not just what the card renders.
     final share = FakeShareService();
-    await tester.pumpWidget(_screen(share, renderer: (_) async => null));
+    await tester.pumpWidget(_screen(share, renderer: (_, {photo}) async => null));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.ios_share));

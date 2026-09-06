@@ -22,27 +22,27 @@ class AnimalPhoto extends StatelessWidget {
     this.fallback,
   });
 
-  bool get _isAsset => path.startsWith('assets/');
+  /// The provider this widget will use for [path].
+  ///
+  /// Exposed so a caller can `precacheImage` it first. Both `Image.asset` and
+  /// `Image.file` resolve **asynchronously**, so anything that paints a single
+  /// frame — the offscreen share-card render — draws neither the photo nor its
+  /// `errorBuilder` fallback, and comes out with an empty ring. Found by
+  /// looking at a rendered PNG, not by a test.
+  static ImageProvider providerFor(String path) =>
+      path.startsWith('assets/') ? AssetImage(path) : FileImage(File(path));
 
   @override
   Widget build(BuildContext context) {
     Widget onError(BuildContext _, Object _, StackTrace? _) =>
         fallback?.call() ?? const SizedBox.shrink();
 
-    return _isAsset
-        ? Image.asset(
-            path,
-            width: size,
-            height: size,
-            fit: fit,
-            errorBuilder: onError,
-          )
-        : Image.file(
-            File(path),
-            width: size,
-            height: size,
-            fit: fit,
-            errorBuilder: onError,
-          );
+    return Image(
+      image: providerFor(path),
+      width: size,
+      height: size,
+      fit: fit,
+      errorBuilder: onError,
+    );
   }
 }

@@ -298,3 +298,69 @@ only, which is what turned "add a friend" from a feature into a decision.
 `flutter pub add --dry-run share_plus` was run **before** the share options were offered,
 not after — the Protomaps lesson from Phase 2, and the geocoding API lesson from Phase 5,
 where a package that resolved still did not have the shape the plan assumed.
+
+---
+
+## 10. Device verification record
+
+**2026-09-06 · emulator-5554 · Android 16 (API 36) · debug APK**
+
+| Check | Result |
+|---|---|
+| **DoD 1** — the four discoverers listed, added apart from addable | ✅ alphabetical, each with Add, no empty FRIENDS heading |
+| **DoD 2** — adding writes one row, no restart | ✅ Arun moved to FRIENDS immediately; one row, status `accepted`, id `<me>:seed-u-arun` |
+| **DoD 3** — a friend's guide shows their animals | ✅ "Arun" in the bar, "THEIR FIELD GUIDE", 8 discovered — matching `count(*) where created_by='seed-u-arun'` exactly |
+| **DoD 4** — reuses Phase 5's screen | ✅ one screen, an optional user id |
+| **DoD 5** — bucketed distance, never metres | ✅ "Under 5 km" on three of Arun's animals |
+| **DoD 6** — §22's line, verbatim | ✅ "Observe responsibly. Do not disturb animals." |
+| **DoD 8** — image **and** text in the sheet | ✅ thumbnail plus §23's six lines |
+| **DoD 10** — no coordinate in the artefact | ✅ **inspected by eye**, 1200×1600 PNG pulled off the device |
+| **DoD 12** — derivably unsyncable | ✅ `friend_user_id like 'seed-u-%'` → 1, and the table still has exactly its five original columns |
+| **DoD 14** | analyze clean · 224 tests · APK builds |
+
+### The defect only looking could find
+
+The first rendered card came back with an **empty photo ring** — no image, and no paw
+fallback either. Every test passed: they assert the widget *tree*, and the tree was right.
+
+`Image.asset` and `Image.file` resolve **asynchronously**, and the offscreen render paints a
+single frame. An unresolved image draws neither the photo nor its `errorBuilder`.
+
+The first fix — `precacheImage` before rendering — changed nothing, and the PNG came back
+byte-identical. That was the useful failure: `assets/mock/dog.jpg` does not exist, so there is
+nothing to cache and the *error* path is async too.
+
+The real fix is to decide synchronously. `ShareCard` now takes an **already resolved**
+`ImageProvider?` rather than a path; the caller resolves first and passes null when it fails,
+and the card draws the paw. Re-rendered on device and inspected: correct.
+
+Recorded because a green suite said this was fine twice.
+
+### A build blocker that was not Spotly's
+
+`flutter build apk` failed at `:share_plus:packageDebugResources` with
+`NoSuchFileException` on a file that existed and read fine.
+
+The cause: the default pub cache at `C:\Users\Admin\AppData\Local\Pub\Cache` is redirected
+into an app container — `fsutil hardlink list` resolves it to
+`AppData\Local\Packages\Claude_.../LocalCache\...`. Our processes read through it; the Gradle
+daemon, running outside that container, cannot copy through it. Any plugin shipping Android
+resources hits this; nothing before Phase 6 did.
+
+Two things made it hard to read: the task "succeeded" when run alone if a previous failure had
+left the destination behind, and PowerShell's own `Copy-Item -Recurse` failed the same way.
+
+Fixed by setting `PUB_CACHE` to a plain directory and re-fetching. Clean builds pass. This is
+an environment property, not a project one, so it is recorded in the machine notes rather than
+committed to the repo.
+
+### Not verified
+
+**DoD 7** — Find centring the map — was not exercised; the Find buttons push the animal card,
+which was verified separately. **DoD 11** — Friend Finder earned — was not walked to 10
+confirmations; its counting is covered by three tests including one asserting a confirmation on
+your *own* animal does not count.
+
+Two ANRs occurred during the pass, with the app at 0% CPU, 656 MB resident and `system_server`
+at 127% — the emulator-pressure profile Phase 3 recorded, not app code. Restarting the app
+cleared them.
