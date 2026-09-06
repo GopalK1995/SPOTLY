@@ -1,22 +1,140 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../shared/widgets/empty_state.dart';
+import '../../core/theme/app_colors.dart';
+import '../../shared/models/collection_summary.dart';
+import '../../shared/models/species.dart';
+import '../explore/explore_providers.dart';
+import 'collection_providers.dart';
+import 'widgets/collection_stats.dart';
+import 'widgets/species_shelf.dart';
 
-/// Placeholder for the Discoveries tab. Built in a later phase.
-class DiscoveriesScreen extends StatelessWidget {
+/// Your field guide — PRD §18.
+///
+/// Shows only what *you* discovered. Phase 5 stopped the sign-in handover
+/// claiming the seeded animals, so a new user's guide is genuinely empty and
+/// fills as they capture.
+class DiscoveriesScreen extends ConsumerWidget {
   const DiscoveriesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(collectionSummaryProvider);
+    final species = ref.watch(speciesByIdProvider);
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: EmptyState(
-          icon: Icons.collections_bookmark_rounded,
-          title: 'Discoveries',
-          message:
-              'Coming soon — every animal you\'ve spotted will show up '
-              'here.',
+        bottom: false,
+        child: summary.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => const _Message('Could not load your field guide.'),
+          data: (s) => s == null
+              ? const _Message('Sign in to start your field guide.')
+              : _Guide(
+                  summary: s,
+                  // The shelf cards need species for their rarity ring. An
+                  // empty map while it loads is fine: the ring falls back to
+                  // the primary colour rather than blocking the whole screen.
+                  species: species.value ?? const {},
+                ),
         ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  final String text;
+  const _Message(this.text);
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Text(text, textAlign: TextAlign.center),
+    ),
+  );
+}
+
+class _Guide extends StatelessWidget {
+  final CollectionSummary summary;
+  final Map<String, Species> species;
+
+  const _Guide({required this.summary, required this.species});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 20, 24, 14),
+          child: Text(
+            'YOUR FIELD GUIDE',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              letterSpacing: 1.2,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+        CollectionStats(
+          discovered: summary.discovered,
+          speciesCollected: summary.speciesCollected,
+          speciesTotal: summary.speciesTotal,
+          areas: summary.areasExplored,
+        ),
+        const SizedBox(height: 10),
+        if (summary.isEmpty)
+          const _EmptyGuide()
+        else
+          for (final shelf in summary.shelves)
+            SpeciesShelf(shelf: shelf, species: species),
+      ],
+    );
+  }
+}
+
+/// The state a new user sees first.
+///
+/// Deliberately not an error and deliberately not a spinner: an empty guide is
+/// correct, and the stats above stay visible at zero to say so. One line
+/// points at the camera, because that is the only thing to do next.
+class _EmptyGuide extends StatelessWidget {
+  const _EmptyGuide();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppColors.surface,
+      padding: const EdgeInsets.fromLTRB(32, 44, 32, 48),
+      child: Column(
+        children: [
+          Icon(
+            Icons.collections_bookmark_outlined,
+            size: 46,
+            color: AppColors.primary.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Spot your first animal to start your field guide.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15.5, height: 1.45),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Everything you discover shows up here, grouped by species.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.45,
+              color: AppColors.ink.withValues(alpha: 0.55),
+            ),
+          ),
+        ],
       ),
     );
   }

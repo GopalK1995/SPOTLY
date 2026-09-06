@@ -9,6 +9,7 @@ import 'core/camera/photo_store.dart';
 import 'core/location/platform_place_name_service.dart';
 import 'core/database/app_database.dart';
 import 'core/database/drift_animal_repository.dart';
+import 'core/database/drift_collection_repository.dart';
 import 'core/database/seed_data.dart';
 import 'core/location/geolocator_location_service.dart';
 import 'core/maps/openfreemap_tile_provider.dart';
@@ -16,6 +17,7 @@ import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_providers.dart';
 import 'features/capture/capture_providers.dart';
+import 'features/discoveries/collection_providers.dart';
 import 'features/explore/explore_providers.dart';
 import 'navigation/app_router.dart';
 
@@ -40,6 +42,9 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+        collectionRepositoryProvider.overrideWithValue(
+          DriftCollectionRepository(db),
+        ),
         locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
         tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
         photoStoreProvider.overrideWithValue(const FilePhotoStore()),
