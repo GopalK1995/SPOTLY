@@ -11,6 +11,8 @@ void main() {
       // reads a string, never the geocoder.
       'package:geocoding',
       'package:geolocator',
+      // Phase 6: the share sheet lives behind ShareService in core/.
+      'package:share_plus',
       'package:supabase',
       'package:sqlite',
       'package:shared_preferences',
