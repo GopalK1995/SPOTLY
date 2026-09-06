@@ -19,8 +19,16 @@
   Spotly goes dark. User: "yeah go for ot" to the direct question. Resolves an axis the
   personal profile lists as open, for this project only. Not promoted.
 
-2026-09-06  pending-review  surface=global  axis=motion
+2026-09-06  kept      surface=global  axis=motion
   Motion was parked in the personal profile on 2 Sep with "motion we will work later".
-  The user raised it directly on 6 Sep by asking for animation, which unparks it. The
-  specific motion vocabulary in the style lock has not yet been seen running on a device,
-  so this stays pending until it has.
+  The user raised it directly on 6 Sep by asking for animation, which unparks it.
+  Resolved from pending after running on the emulator. Amended in the process: the card
+  sweep plays on entry and on tap rather than looping every 6s. An always-on loop never
+  lets the frame pipeline rest, which costs battery in a field app and hangs every
+  pumpAndSettle. Scoped to this project; not promoted to the personal profile.
+
+2026-09-06  kept      surface=global  axis=verification
+  Contrast is asserted in test/theme_test.dart, not just recorded in the style lock.
+  Caught three failures the eye passed, all in the two tiers (rare, epic) whose hues
+  happen to be dark; the other three tiers clear AA unaided, which is what made the
+  failure look like a non-issue.

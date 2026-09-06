@@ -80,13 +80,19 @@ Never one padding value everywhere. Assign a zone before laying out a region.
 
 Unparked 2026-09-06 when the user asked for it directly. Previously deferred.
 
-- Holographic sweep across a card face, one pass per 6s, then rest. Paused off-route.
+- Holographic sweep across a card face: **one pass on entry, and again on tap. Never on a
+  loop.** Revised 2026-09-06 after building it. The original "one pass per 6s" was written
+  before it ran: a repeating animation holds the frame pipeline open for as long as the
+  screen is up, which costs battery on a phone already running GPS and a camera, and which
+  no widget test can `pumpAndSettle` past. Tap-to-catch-the-light is also the gesture a
+  real foil card asks for, so the constraint improved the idea.
 - Numerals count up once on entry.
 - Index and deck entrances stagger at 22ms.
-- Badge unlock: confetti plus haptic.
-- Nothing else moves unless touched. `prefers-reduced-motion` disables all of it.
-- Engine: `flutter_animate` for entrances, `rive` if a mascot arrives, `confetti` for unlock.
-  three.js and GSAP cannot run here; this compiles to native Android.
+- Badge unlock: haptic. Confetti is **not** a dependency; it was added, went unused, and
+  was removed rather than shipped dormant. Re-add it when the unlock screen is built.
+- Nothing else moves unless touched. `MediaQuery.disableAnimationsOf` disables all of it.
+- Engine: `flutter_animate` for entrances, `rive` if a mascot arrives. three.js and GSAP
+  cannot run here; this compiles to native Android.
 
 ## Assets
 
@@ -99,3 +105,27 @@ The palette is derived from Spotly's own Phase 0 tokens carried onto a dark grou
 extracted from the reference board. The 11 references arrived as chat attachments rather
 than files, so `extract_palette.py` has not run. If they are saved to a folder, run it and
 revisit this section.
+
+## The contract is enforced in code
+
+`test/theme_test.dart` computes WCAG contrast from the tokens themselves rather than
+restating the numbers in this file. Markdown records a decision; it does not stop anyone
+pairing two colours wrongly in a widget six weeks from now.
+
+Measuring rather than looking has now caught three failures that inspection passed:
+
+| pairing | first choice | ratio | fixed to | ratio |
+|---|---|---|---|---|
+| muted text on `bg` | `#7C8F84` | 4.68 | `#93A79C` | 6.31 |
+| `rare` label on its own chip | raw tier colour | 3.47 | `rarityOnDark` | 5.35 |
+| `epic` label on its own chip | raw tier colour | 3.86 | `rarityOnDark` | 5.51 |
+
+The rarity chip is the instructive one. Green, blue and amber all clear 4.5 unaided; only
+purple and pink do not. A palette that is legible in most of its cases looks legible, and
+that is precisely the failure mode a matrix catches and an eye does not.
+
+Two negative assertions guard the same contract from the other side: `text` on `primary`
+is held **below** 3.0 so that removing `onPrimary` fails loudly rather than silently, and
+every rarity wash is held above 0.6 luminance because contrast alone does not pin down
+"pale printed stock" (mutation testing proved a saturated wash still passes every AA
+check).
