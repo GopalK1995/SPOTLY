@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../friend_providers.dart';
+import '../../../shared/field_conduct.dart';
 
 /// PRD §14's "Bruno is nearby" — a friend's animal close enough to go and see.
 ///
@@ -18,7 +19,9 @@ class NearbyPrompt extends StatelessWidget {
   const NearbyPrompt({super.key, required this.finds});
 
   /// §22, verbatim.
-  static const responsibly = 'Observe responsibly. Do not disturb animals.';
+  /// §22's line, from its one home in [FieldConduct]. Kept as a member so
+  /// the existing call sites and tests do not all have to move at once.
+  static const responsibly = FieldConduct.responsibly;
 
   @override
   Widget build(BuildContext context) {

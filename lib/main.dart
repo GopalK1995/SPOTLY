@@ -17,6 +17,7 @@ import 'core/database/seed_data.dart';
 import 'core/location/geolocator_location_service.dart';
 import 'core/maps/openfreemap_tile_provider.dart';
 import 'core/notifications/local_notification_service.dart';
+import 'core/notifications/native_geofence_service.dart';
 import 'core/notifications/prefs_notification_prefs.dart';
 import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
@@ -61,6 +62,9 @@ Future<void> main() async {
   );
   await notifications.init();
 
+  const fences = NativeGeofenceService();
+  await fences.init();
+
   container = ProviderContainer(
     overrides: [
       animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
@@ -84,6 +88,7 @@ Future<void> main() async {
       notificationPrefsProvider.overrideWithValue(
         PrefsNotificationPrefs(prefs),
       ),
+      geofenceServiceProvider.overrideWithValue(fences),
     ],
   );
 

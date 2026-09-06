@@ -6,6 +6,16 @@
          is now. The camera plugin prompts on initialize(), so no separate
          permission-handler package is needed. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Phase 7. ACCESS_BACKGROUND_LOCATION is what makes a geofence fire while
+         the app is closed; without it Android registers the fence and simply
+         never delivers the crossing. It is requested only when the nearby
+         switch is turned on, never at launch. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <!-- Android 13+ requires this to be granted at runtime before any post. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- native_geofence re-registers its fences after a reboot; without this
+         every fence is silently lost the first time the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="spotly"
         android:name="${applicationName}"
