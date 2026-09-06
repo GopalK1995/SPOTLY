@@ -1,0 +1,26 @@
+2026-09-06  kept      surface=animal-card  axis=structure
+  The animal card becomes a collectible: photo as the card face, name in a badge breaking
+  the edge, tier as the card stock. Replaces a 148px circular avatar above a settings list.
+  User: "yeah" on comp 3.
+
+2026-09-06  rejected  surface=profile  axis=organising-idea
+  A 17 slot species index on Profile. User: "species based on discovery only" — it belongs
+  on Discoveries, where the field guide already lives.
+
+2026-09-06  rejected  surface=profile  axis=organising-idea
+  Profile as a collector card with the user as the specimen. User clarified the card idea
+  was always about the animals they photographed and named, not about themselves.
+
+2026-09-06  kept      surface=discoveries  axis=structure
+  Discoveries becomes a deck of cards, stacked with tier colour on the peeking edges.
+  Replaces a horizontal row of 68px circles.
+
+2026-09-06  kept      surface=global  axis=ground
+  Spotly goes dark. User: "yeah go for ot" to the direct question. Resolves an axis the
+  personal profile lists as open, for this project only. Not promoted.
+
+2026-09-06  pending-review  surface=global  axis=motion
+  Motion was parked in the personal profile on 2 Sep with "motion we will work later".
+  The user raised it directly on 6 Sep by asking for animation, which unparks it. The
+  specific motion vocabulary in the style lock has not yet been seen running on a device,
+  so this stays pending until it has.

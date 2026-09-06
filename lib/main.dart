@@ -80,7 +80,7 @@ class SpotlyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Spotly',
-      theme: AppTheme.light(),
+      theme: AppTheme.dark(),
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
     );

@@ -10,7 +10,7 @@ import 'widgets/share_card.dart';
 import 'widgets/confirm_sighting_sheet.dart';
 import 'widgets/journey_timeline.dart';
 import 'widgets/observation_bars.dart';
-import 'widgets/rarity_header.dart';
+import 'widgets/specimen_card.dart';
 
 const _months = [
   'Jan',
@@ -70,34 +70,38 @@ class _Message extends StatelessWidget {
   const _Message(this.text);
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: text == null
-              ? const CircularProgressIndicator()
-              : Text(text!, textAlign: TextAlign.center),
+  Widget build(BuildContext context) => SafeArea(
+    child: Stack(
+      children: [
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: text == null
+                ? const CircularProgressIndicator()
+                : Text(text!, textAlign: TextAlign.center),
+          ),
         ),
-      ),
-      const _BackButton(),
-    ],
+        const Align(alignment: Alignment.topLeft, child: _BackButton()),
+      ],
+    ),
   );
 }
 
-/// Positioned below the status bar, wherever it is on this device.
+/// Sits on the app ground, never on the card.
+///
+/// It used to be [Positioned] over the header image, which worked while the
+/// header was a dark photograph. The card replaced that with a pale printed
+/// stock, and a light icon laid on a lavender wash is not a low contrast
+/// control so much as an invisible one. Device verification caught it; no
+/// widget test could, because they all pass with an unreadable colour.
 class _BackButton extends StatelessWidget {
   const _BackButton();
 
   @override
-  Widget build(BuildContext context) => Positioned(
-    left: 4,
-    top: MediaQuery.of(context).padding.top + 4,
-    child: IconButton(
-      icon: const Icon(Icons.arrow_back),
-      color: AppColors.ink,
-      onPressed: () => Navigator.of(context).maybePop(),
-    ),
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.arrow_back),
+    color: AppColors.text,
+    onPressed: () => Navigator.of(context).maybePop(),
   );
 }
 
@@ -107,23 +111,25 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = profile.firstSpotted;
-
     return ListView(
-      padding: const EdgeInsets.only(bottom: 40),
+      // The top inset is the card's, not the screen's: a ListView draws from
+      // y=0, so without this the status bar clock sits on the card face.
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 4,
+        bottom: 40,
+      ),
       children: [
-        Stack(
+        // Controls above the card rather than over it. The card is an object
+        // on the page; chrome laid across its face fights that reading, and
+        // scrolls away with it either way.
+        Row(
           children: [
-            RarityHeader(
-              name: profile.animal.name,
-              speciesName: profile.species?.name ?? 'Species unknown',
-              tier: profile.species?.rarity,
-              photoPath: profile.animal.photoUrl,
-            ),
             const _BackButton(),
+            const Spacer(),
             _ShareButton(profile: profile),
           ],
         ),
+        SpecimenCard(profile: profile),
         _Section(
           child: Row(
             children: [
@@ -141,26 +147,9 @@ class _Card extends StatelessWidget {
                   label: 'Discoverers',
                 ),
               ),
-              Expanded(
-                child: _Stat(
-                  value: first == null ? '—' : formatDay(first),
-                  label: 'First spotted',
-                ),
-              ),
             ],
           ),
         ),
-        if (profile.characteristics.isNotEmpty)
-          _Section(
-            title: 'CHARACTERISTICS',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in profile.characteristics) _Bullet(text: c),
-              ],
-            ),
-          ),
         _Section(
           title: 'COMMUNITY OBSERVATIONS',
           child: ObservationBars(counts: profile.observations),
@@ -263,21 +252,6 @@ class _Stat extends StatelessWidget {
   );
 }
 
-class _Bullet extends StatelessWidget {
-  final String text;
-  const _Bullet({required this.text});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    decoration: BoxDecoration(
-      color: AppColors.background,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(text, style: const TextStyle(fontSize: 13)),
-  );
-}
-
 /// Sends §23's card to the platform share sheet.
 ///
 /// Sits beside [_BackButton] rather than in an app bar: Phase 4 removed the
@@ -313,10 +287,9 @@ class _ShareButtonState extends ConsumerState<_ShareButton> {
         widget.profile,
         photo: photo,
       );
-      await ref.read(shareServiceProvider).share(
-        text: shareTextFor(widget.profile),
-        imagePath: path,
-      );
+      await ref
+          .read(shareServiceProvider)
+          .share(text: shareTextFor(widget.profile), imagePath: path);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -337,19 +310,15 @@ class _ShareButtonState extends ConsumerState<_ShareButton> {
   }
 
   @override
-  Widget build(BuildContext context) => Positioned(
-    right: 4,
-    top: MediaQuery.of(context).padding.top + 4,
-    child: IconButton(
-      icon: _sharing
-          ? const SizedBox(
-              height: 18,
-              width: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.ios_share),
-      color: AppColors.ink,
-      onPressed: _sharing ? null : _share,
-    ),
+  Widget build(BuildContext context) => IconButton(
+    icon: _sharing
+        ? const SizedBox(
+            height: 18,
+            width: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.ios_share),
+    color: AppColors.text,
+    onPressed: _sharing ? null : _share,
   );
 }
