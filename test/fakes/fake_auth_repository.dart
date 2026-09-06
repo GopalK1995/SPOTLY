@@ -8,7 +8,12 @@ class FakeAuthRepository implements AuthRepository {
   final _controller = StreamController<SpotlyUser?>.broadcast();
 
   SpotlyUser? _current;
-  bool signOutCalled = false;
+
+  /// A count, not a flag. "Signed out at least once" cannot tell a
+  /// confirmation dialog that fires once from one that fires on every frame.
+  int signOutCalls = 0;
+
+  bool get signOutCalled => signOutCalls > 0;
 
   FakeAuthRepository({SpotlyUser? initialUser, this.signInResult})
     : _current = initialUser;
@@ -32,7 +37,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
-    signOutCalled = true;
+    signOutCalls++;
     _current = null;
     _controller.add(null);
   }

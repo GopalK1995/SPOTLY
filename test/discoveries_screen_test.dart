@@ -53,7 +53,11 @@ CollectionSummary _summary({
 );
 
 /// Takes the interface, so the working fake and the throwing one both fit.
-Widget _app(CollectionRepository repo) => ProviderScope(
+///
+/// [userId] is null for your own guide, which is how the Discoveries tab uses
+/// the screen. Passing a friend's id is the pushed variant -- and since Phase 7
+/// that distinction decides whether the badge wall renders at all.
+Widget _app(CollectionRepository repo, {String? userId}) => ProviderScope(
   overrides: [
     collectionRepositoryProvider.overrideWithValue(repo),
     // badgesProvider runs the milestone watcher as a side effect (Phase 7),
@@ -75,7 +79,7 @@ Widget _app(CollectionRepository repo) => ProviderScope(
       ),
     ),
   ],
-  child: const MaterialApp(home: DiscoveriesScreen()),
+  child: MaterialApp(home: DiscoveriesScreen(userId: userId)),
 );
 
 void main() {
@@ -165,8 +169,11 @@ void main() {
   testWidgets('the badge wall shows earned and locked differently', (
     tester,
   ) async {
+    // Rendered on a FRIEND's guide since Phase 7. Your own badges moved to
+    // Profile, and this is now the only screen that shows someone else's.
     await tester.pumpWidget(
       _app(
+        userId: 'seed-u-arun',
         FakeCollectionRepository(
           result: _summary(
             shelves: [
@@ -223,5 +230,41 @@ void main() {
     // Locked says why, and shows no bar to be stuck at.
     expect(find.text('Coming with Friends'), findsOneWidget);
     expect(find.text('0/10'), findsNothing);
+  });
+
+  testWidgets('my own guide no longer carries the badge wall', (tester) async {
+    // Moved to Profile in Phase 7. Two screens showing one wall is two places
+    // to change and two chances to disagree.
+    //
+    // The same repository as the test above, so the only difference between
+    // "wall renders" and "wall does not" is whose guide is being shown.
+    await tester.pumpWidget(
+      _app(
+        FakeCollectionRepository(
+          result: _summary(
+            shelves: [
+              Shelf(name: 'Dog', animals: [_animal('a1', 'Bruno')]),
+            ],
+            speciesCollected: 1,
+          ),
+          badges: [
+            EarnedBadge(
+              id: 'b-first-spot',
+              name: 'First Spot',
+              description: 'Your first discovery.',
+              icon: 'star',
+              progress: 1,
+              target: 1,
+              locked: false,
+              earnedAt: DateTime(2026, 9, 6),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('BADGES'), findsNothing);
+    expect(find.text('First Spot'), findsNothing);
   });
 }

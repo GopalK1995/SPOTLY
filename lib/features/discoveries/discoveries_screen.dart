@@ -142,7 +142,10 @@ class _Guide extends StatelessWidget {
         else
           for (final shelf in summary.shelves)
             SpeciesShelf(shelf: shelf, species: species),
-        if (badges.isNotEmpty) ...[
+        // Your badges live on Profile since Phase 7; a friend's live here,
+        // because Profile can only ever show your own. Removing the wall from
+        // both places would delete the only way to see a friend's.
+        if (!isMine && badges.isNotEmpty) ...[
           const SizedBox(height: 10),
           BadgeWall(badges: badges),
         ],
