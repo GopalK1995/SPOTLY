@@ -1,23 +1,148 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../shared/widgets/empty_state.dart';
+import '../../core/theme/app_colors.dart';
+import '../auth/auth_providers.dart';
+import 'friend_providers.dart';
+import 'widgets/friend_row.dart';
 
-/// Placeholder for the Friends tab. Built in a later phase.
-class FriendsScreen extends StatelessWidget {
+/// People, and their animals — PRD §16.
+///
+/// Deliberately not a feed. §16's line is that social features exist to
+/// encourage real-world discovery, so this is a list you tap into rather than
+/// a stream you scroll: no timestamps, no activity, no counts of anything
+/// social.
+class FriendsScreen extends ConsumerWidget {
   const FriendsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final friends = ref.watch(friendsProvider);
+    final addable = ref.watch(addableProvider);
+
+    // Either one failing is the same story to the reader.
+    if (friends.hasError || addable.hasError) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(child: _Message('Could not load your friends.')),
+      );
+    }
+
+    if (friends.isLoading || addable.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+      );
+    }
+
+    final mine = friends.value ?? const [];
+    final others = addable.value ?? const [];
+
+    Future<void> add(String id) async {
+      final me = ref.read(authRepositoryProvider).currentUser;
+      if (me == null) return;
+      await ref.read(friendRepositoryProvider).add(me.id, id);
+      // What moves someone between the two lists without a restart.
+      ref.invalidate(friendsProvider);
+      ref.invalidate(addableProvider);
+    }
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: EmptyState(
-          icon: Icons.people_alt_rounded,
-          title: 'Friends',
-          message:
-              'Coming soon — connect with friends and compare '
-              'discoveries.',
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            if (mine.isNotEmpty) ...[
+              const _Heading('FRIENDS'),
+              Container(
+                color: AppColors.surface,
+                child: Column(
+                  children: [
+                    // Task 3 gives this a destination: the friend's own field
+                    // guide. Left as a no-op tap rather than a dead row, so
+                    // the affordance and the route land together.
+                    for (final f in mine) FriendRow(user: f.user, onTap: () {}),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (others.isNotEmpty) ...[
+              const _Heading('PEOPLE YOU CAN ADD'),
+              Container(
+                color: AppColors.surface,
+                child: Column(
+                  children: [
+                    for (final u in others)
+                      FriendRow(user: u, onAdd: () => add(u.id)),
+                  ],
+                ),
+              ),
+              const _Limit(),
+            ],
+            if (mine.isEmpty && others.isEmpty)
+              const _Message('Nobody to show yet.'),
+          ],
         ),
       ),
     );
   }
+}
+
+class _Heading extends StatelessWidget {
+  final String text;
+  const _Heading(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 13,
+        letterSpacing: 1.1,
+        color: AppColors.ink,
+      ),
+    ),
+  );
+}
+
+/// The honest limit, said once.
+///
+/// Without it, four people you have never met read as a bug. With it, they
+/// read as what they are: the discoverers whose animals are already on the
+/// map. Deliberately avoids the word "phase" — the reader is a user, not a
+/// contributor.
+class _Limit extends StatelessWidget {
+  const _Limit();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+    child: Text(
+      'Adding people you know is coming soon. For now, these are the '
+      'discoverers whose animals are already on your map.',
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.45,
+        color: AppColors.ink.withValues(alpha: 0.55),
+      ),
+    ),
+  );
+}
+
+class _Message extends StatelessWidget {
+  final String text;
+  const _Message(this.text);
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Text(text, textAlign: TextAlign.center),
+    ),
+  );
 }
