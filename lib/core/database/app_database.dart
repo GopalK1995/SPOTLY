@@ -19,6 +19,19 @@ class SpeciesTable extends Table {
   TextColumn get rarity => text()();
   TextColumn get icon => text()();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
+
+  /// The collection shelf this species sits on: Dog, Cat, Bird, Insect,
+  /// Other. Distinct from [category], which is the taxonomic class — a cow and
+  /// a street dog are both Mammals and belong on different shelves.
+  ///
+  /// Named `groupName` because GROUP is an SQL keyword, and a column literally
+  /// called `group` depends on every generated statement quoting it.
+  ///
+  /// Nullable: a migration cannot add a NOT NULL column to a table that
+  /// already has rows without a default, and the seed fills it on the next
+  /// launch anyway.
+  TextColumn get groupName => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -44,6 +57,16 @@ class Animals extends Table {
   IntColumn get sightingCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get lastSeenAt => dateTime()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// Where this animal was discovered, as a locality — "Basavanagudi".
+  ///
+  /// Resolved once at capture and never again; the collection reads this
+  /// string rather than geocoding, so it works offline. Null when the device
+  /// had no connectivity at capture, which is a normal case and not an error.
+  ///
+  /// Derived from the *approximate* position, never the exact one (§22).
+  TextColumn get discoveryPlace => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -152,5 +175,25 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// Spotly's first migration.
+  ///
+  /// There was no strategy at all before Phase 5 — `onCreate` was implicit and
+  /// nothing had ever upgraded. Phase 4 deliberately avoided forcing one,
+  /// leaving a dead column in place instead; Phase 5's collection needs two
+  /// new columns and cannot.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // `from < 2` rather than `from == 1`: a database that skipped a release
+      // still needs these columns. Guarding on equality is how a migration
+      // silently does nothing.
+      if (from < 2) {
+        await m.addColumn(speciesTable, speciesTable.groupName);
+        await m.addColumn(animals, animals.discoveryPlace);
+      }
+    },
+  );
 }

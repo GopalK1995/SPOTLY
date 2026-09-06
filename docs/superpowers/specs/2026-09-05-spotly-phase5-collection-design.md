@@ -318,3 +318,97 @@ The user chose real place names over a coordinate grid, having been told it need
 and would not work offline. `flutter pub add --dry-run geocoding` was run **before** writing
 this, rather than designing around a package and discovering later that it does not resolve —
 the mistake made twice with Protomaps in Phase 2.
+
+---
+
+## 9. Device verification record
+
+**2026-09-06 · emulator-5554 · Android 16 (API 36) · debug APK**
+
+### The upgrade path, on a real version-1 database
+
+Deliberately installed **over** the existing install rather than wiping first: the
+emulator held a genuine version-1 database with 30 rows, which is the only way to prove
+the migration on real data.
+
+| Check | Result |
+|---|---|
+| **DoD 8** — `PRAGMA user_version` after upgrade | **2** ✅ |
+| `group_name` and `discovery_place` present | both ✅ |
+| Shelves filled by the launch upsert | Bird 5 · Cat 1 · Dog 1 · Insect 1 · Other 9 |
+| Badge definitions reached an existing install | 7 ✅ |
+| **DoD 7** — badge wall | 5 earned with dates, Explorer `0/5` with a bar, Friend Finder "Coming with Friends" and no bar |
+
+Two design decisions were proved necessary rather than merely reasoned about: writing
+`groupName` on the **update** path of the species upsert, and seeding the badge
+definitions **outside** the animal guard. Either one placed differently and this existing
+install would have migrated to a version-2 schema it never populated.
+
+### A false alarm worth recording
+
+The first reading after upgrade said `user_version = 1` and reported neither column. The
+migration had in fact run — the values were sitting in the write-ahead log, and
+`adb ... run-as sqlite3` opens its **own** connection to the main database file.
+
+**Force-stop the app before reading its database with a separate sqlite3 connection**, or
+a working migration reads as a broken one. Ten minutes were spent chasing a bug that did
+not exist, which is cheap only because the habit is now written down.
+
+### The fresh path
+
+`pm clear`, relaunch, read before signing in:
+
+| Check | Result |
+|---|---|
+| `user_version` on a brand-new database | **2** — `onCreate` is not skipped by the presence of `onUpgrade` |
+| **DoD 10** — seeded animal owners | `seed-u-arun 8 · priya 8 · meera 7 · rahul 7` ✅ |
+| Animals with an owner that has no user row | **none** ✅ |
+| Sightings with an observer that has no user row | **none** ✅ |
+| Places seeded | six localities, five animals each — the Explorer threshold is reachable |
+| **DoD 9** — `user_badges` columns | `id, user_id, badge_id, earned_at`. No earned flag ✅ |
+
+### The documented cost, observed
+
+The upgraded install kept its 30 claimed animals and shows "30 Discovered · 14 of 17
+Species · **0 Areas**" — the animals predate place names, and the animal seed is guarded
+so they never received any. This is the state §2's "honest cost" predicted for an existing
+tester. A fresh install does not have it.
+
+### The UI, verified on device
+
+Signed in on the fresh install, then driven through the whole flow.
+
+| Check | Result |
+|---|---|
+| **DoD 10 after sign-in** | `animals where created_by not like 'seed-%'` → **0**. The handover claimed nothing ✅ |
+| **DoD 1** — the empty field guide | "0 Discovered · 0 of 17 Species · 0 Areas" above "Spot your first animal to start your field guide." Reads as an invitation, not an error ✅ |
+| **DoD 2** — capture lands on the right shelf | Street Dog "Shadow" → **Dog** shelf, real photo ✅ |
+| **DoD 5** online | `discovery_place = Bengaluru`, published in **6.6s** ✅ |
+| **DoD 5** offline | Aeroplane mode: `discovery_place = <null>` and **the discovery saved anyway**, in 10.2s ✅ |
+| **DoD 6** — card tap-through | Opens the Phase 4 animal card unchanged ✅ |
+| Stats after two captures | "2 Discovered · 2 of 17 · **1 Areas**" — the offline capture counts as a discovery but not as an area ✅ |
+| Shelf order | Dog then Bird, the fixed order rather than insertion order ✅ |
+
+That "1 Areas" against two discoveries is the null-place rule from Task 3, holding on
+hardware rather than only in a unit test.
+
+### Two things worth knowing
+
+**The place resolved to the city, not a neighbourhood.** The emulator's synthetic location
+has no `subLocality`, so `PlatformPlaceNameService` fell through to `locality` and returned
+"Bengaluru". That is the designed fallback chain working, not a defect — but it means the
+neighbourhood-level naming the spec describes is still unproven, and will only show on a
+real device in a real city.
+
+**The offline capture took 10.2 seconds.** Bounded and successful, but slower than the
+online one: the geocoder spends its full five-second timeout before giving up. Phase 4's
+record already flagged that capture's *location* call is unbounded, unlike the confirm
+sheet's; this adds a second bounded-but-slow call in front of it. Worth revisiting if
+capture ever feels sluggish in the field — recorded rather than fixed, because it is
+Phase 3 code and outside this phase's scope.
+
+### Full check
+
+`flutter analyze` clean · **183 tests pass** · APK builds.
+
+Every definition-of-done item is verified, ten of them on a device.

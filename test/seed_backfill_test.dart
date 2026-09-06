@@ -75,8 +75,9 @@ void main() {
       }
       expect(
         p.firstDiscoverer,
-        'Krishna',
-        reason: 'after the handover, the discovery belongs to the real user',
+        isNot('Krishna'),
+        reason: 'Phase 5: seeded discoveries belong to seeded discoverers, '
+            'not to whoever signs in first',
       );
     }
 
@@ -186,6 +187,70 @@ void main() {
     }
     expect(checked, greaterThan(0), reason: 'no multi-sighting animal to check');
 
+    await db.close();
+  });
+
+  test('every species sits on a shelf', () async {
+    final db = await _seeded();
+    final species = await db.select(db.speciesTable).get();
+    expect(species, isNotEmpty);
+    expect(
+      species.every((s) => (s.groupName ?? '').isNotEmpty),
+      isTrue,
+      reason: 'a species with no group falls off the collection screen',
+    );
+    await db.close();
+  });
+
+  test('seeded animals belong to seeded discoverers', () async {
+    // Section 1's decision: the collection contains only what you captured,
+    // so nothing seeded may be attributed to the signed-in user.
+    final db = await _seeded();
+    final animals = await db.select(db.animals).get();
+    expect(animals, hasLength(30));
+    expect(
+      animals.every((a) => a.createdBy.startsWith('seed-u-')),
+      isTrue,
+      reason: 'a seeded animal owned by anyone else lands in your collection',
+    );
+    await db.close();
+  });
+
+  test('nothing points at an owner with no user row', () async {
+    final db = await _seeded();
+    final ids = (await db.select(db.users).get()).map((u) => u.id).toSet();
+
+    for (final a in await db.select(db.animals).get()) {
+      expect(ids, contains(a.createdBy), reason: '${a.id} has a ghost owner');
+    }
+    for (final s in await db.select(db.sightings).get()) {
+      expect(ids, contains(s.userId), reason: '${s.id} has a ghost observer');
+    }
+    await db.close();
+  });
+
+  test('seeded animals carry a place name', () async {
+    final db = await _seeded();
+    final animals = await db.select(db.animals).get();
+    expect(
+      animals.every((a) => (a.discoveryPlace ?? '').isNotEmpty),
+      isTrue,
+      reason: 'the Explorer badge counts distinct places',
+    );
+    expect(
+      animals.map((a) => a.discoveryPlace).toSet().length,
+      greaterThanOrEqualTo(5),
+      reason: 'five distinct areas is the Explorer threshold',
+    );
+    await db.close();
+  });
+
+  test('the seven badge definitions are seeded', () async {
+    final db = await _seeded();
+    final badges = await db.select(db.badges).get();
+    expect(badges, hasLength(7));
+    expect(badges.every((b) => b.name.trim().isNotEmpty), isTrue);
+    expect(badges.every((b) => b.criteria.trim().isNotEmpty), isTrue);
     await db.close();
   });
 }

@@ -2,11 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/models/health_observation.dart';
 import '../../shared/repositories/photo_store.dart';
+import '../../shared/repositories/place_name_service.dart';
 import 'capture_draft.dart';
 
 /// Overridden in `main()` with `FilePhotoStore`. Interface only here — no
 /// vendor imports in feature code.
 final photoStoreProvider = Provider<PhotoStore>(
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
+
+/// Overridden in `main()` with `PlatformPlaceNameService`. Interface only
+/// here — no vendor imports in feature code.
+final placeNameServiceProvider = Provider<PlaceNameService>(
   (ref) => throw UnimplementedError('overridden in main()'),
 );
 

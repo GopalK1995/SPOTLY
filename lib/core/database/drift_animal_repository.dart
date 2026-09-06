@@ -27,6 +27,7 @@ class DriftAnimalRepository implements AnimalRepository {
             category: r.category,
             icon: r.icon,
             rarity: RarityTier.values.byName(r.rarity),
+            groupName: r.groupName,
           ),
         )
         .toList();
@@ -131,6 +132,7 @@ class DriftAnimalRepository implements AnimalRepository {
               approxLng: animal.approxLocation.lng,
               lastSeenAt: animal.lastSeenAt,
               createdAt: DateTime.now(),
+              discoveryPlace: Value(animal.discoveryPlace),
               // sightingCount is deliberately not written. It is derived from
               // the sightings table now, and a second copy of the same fact is
               // exactly what this phase exists to remove.
@@ -193,6 +195,7 @@ class DriftAnimalRepository implements AnimalRepository {
     photoUrl: r.primaryPhoto,
     sightingCount: sightingCount,
     lastSeenAt: r.lastSeenAt,
+    discoveryPlace: r.discoveryPlace,
   );
 
   /// One grouped pass for the whole map, rather than a count query per animal.

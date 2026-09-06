@@ -7,6 +7,9 @@ void main() {
     const banned = [
       'package:drift',
       'package:flutter_map',
+      // Phase 5: place names are resolved in core/ and stored; feature code
+      // reads a string, never the geocoder.
+      'package:geocoding',
       'package:geolocator',
       'package:supabase',
       'package:sqlite',
