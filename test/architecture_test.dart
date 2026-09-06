@@ -13,6 +13,9 @@ void main() {
       'package:geolocator',
       // Phase 6: the share sheet lives behind ShareService in core/.
       'package:share_plus',
+      // Phase 7: notifications and geofences live behind interfaces in core/.
+      'package:flutter_local_notifications',
+      'package:native_geofence',
       'package:supabase',
       'package:sqlite',
       'package:shared_preferences',
