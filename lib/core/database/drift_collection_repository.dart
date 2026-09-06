@@ -89,6 +89,33 @@ class DriftCollectionRepository implements CollectionRepository {
         (summary.rarity[RarityTier.epic] ?? 0) +
         (summary.rarity[RarityTier.legendary] ?? 0);
 
+    // Phase 6: friends exist, so this badge has a real criterion --
+    // confirmations on *their* animals. The first badge needing another
+    // person's data, which is why it waited for this phase.
+    //
+    // Queried here rather than through DriftFriendRepository: this class
+    // already holds the database and already reads four other tables, and
+    // injecting a second repository would ripple through main.dart and every
+    // test that constructs this one, for no difference in behaviour.
+    final friendIds =
+        (await (_db.select(
+          _db.friends,
+        )..where((f) => f.userId.equals(userId))).get())
+            .map((f) => f.friendUserId)
+            .toSet();
+
+    final friendAnimalIds = friendIds.isEmpty
+        ? const <String>{}
+        : (await (_db.select(
+                _db.animals,
+              )..where((a) => a.createdBy.isIn(friendIds.toList()))).get())
+              .map((a) => a.id)
+              .toSet();
+
+    final friendConfirmations = confirmations
+        .where((s) => friendAnimalIds.contains(s.animalId))
+        .length;
+
     // Progress per §20, evaluated in Dart. The `criteria` string on the badge
     // row is descriptive; parsing a mini-language would be inventing a feature
     // the PRD has not asked for.
@@ -99,8 +126,7 @@ class DriftCollectionRepository implements CollectionRepository {
       'b-rare-find': (rare, 1, false),
       'b-explorer': (summary.areasExplored, 5, false),
       'b-community-helper': (confirmations.length, 25, false),
-      // Friends are Phase 6. Locked, not stuck at 0/10.
-      'b-friend-finder': (0, 10, true),
+      'b-friend-finder': (friendConfirmations, 10, false),
     };
 
     final defs = await _db.select(_db.badges).get();
@@ -185,5 +211,6 @@ class DriftCollectionRepository implements CollectionRepository {
     sightingCount: 0,
     lastSeenAt: r.lastSeenAt,
     discoveryPlace: r.discoveryPlace,
+    createdBy: r.createdBy,
   );
 }

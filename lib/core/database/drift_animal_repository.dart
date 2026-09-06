@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 import 'package:spotly/shared/models/animal.dart';
 import 'package:spotly/shared/models/animal_profile.dart';
@@ -8,6 +6,7 @@ import 'package:spotly/shared/models/health_observation.dart';
 import 'package:spotly/shared/models/rarity_tier.dart';
 import 'package:spotly/shared/models/sighting.dart';
 import 'package:spotly/shared/models/species.dart';
+import 'package:spotly/shared/utils/distance_bucket.dart';
 import 'package:spotly/shared/repositories/animal_repository.dart';
 
 import 'app_database.dart';
@@ -55,7 +54,7 @@ class DriftAnimalRepository implements AnimalRepository {
     final counts = await _sightingCounts();
     return rows
         .map((r) => _toModel(r, counts[r.id] ?? 0))
-        .where((a) => _metres(centre, a.approxLocation) <= radiusMetres)
+        .where((a) => metresBetween(centre, a.approxLocation) <= radiusMetres)
         .toList();
   }
 
@@ -196,6 +195,7 @@ class DriftAnimalRepository implements AnimalRepository {
     sightingCount: sightingCount,
     lastSeenAt: r.lastSeenAt,
     discoveryPlace: r.discoveryPlace,
+    createdBy: r.createdBy,
   );
 
   /// One grouped pass for the whole map, rather than a count query per animal.
@@ -253,15 +253,4 @@ class DriftAnimalRepository implements AnimalRepository {
     observedAt: r.observedAt,
   );
 
-  static double _metres(GeoPoint a, GeoPoint b) {
-    const r = 6371000.0;
-    final dLat = (b.lat - a.lat) * pi / 180, dLng = (b.lng - a.lng) * pi / 180;
-    final h =
-        sin(dLat / 2) * sin(dLat / 2) +
-        cos(a.lat * pi / 180) *
-            cos(b.lat * pi / 180) *
-            sin(dLng / 2) *
-            sin(dLng / 2);
-    return 2 * r * asin(sqrt(h));
-  }
 }

@@ -116,6 +116,10 @@ class UserBadges extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+// Named explicitly for the same reason as AnimalRow and SightingRow: Drift
+// would otherwise generate a row class called `Friend`, colliding with the
+// pure-Dart domain model in lib/shared/models/friend.dart.
+@DataClassName('FriendRow')
 class Friends extends Table {
   TextColumn get id => text()();
   TextColumn get userId => text()();

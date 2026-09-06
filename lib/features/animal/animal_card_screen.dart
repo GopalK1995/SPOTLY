@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../shared/models/animal_profile.dart';
+import '../../shared/widgets/animal_photo.dart';
 import 'animal_providers.dart';
+import 'share_providers.dart';
+import 'widgets/share_card.dart';
 import 'widgets/confirm_sighting_sheet.dart';
 import 'widgets/journey_timeline.dart';
 import 'widgets/observation_bars.dart';
@@ -118,6 +121,7 @@ class _Card extends StatelessWidget {
               photoPath: profile.animal.photoUrl,
             ),
             const _BackButton(),
+            _ShareButton(profile: profile),
           ],
         ),
         _Section(
@@ -271,5 +275,81 @@ class _Bullet extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(text, style: const TextStyle(fontSize: 13)),
+  );
+}
+
+/// Sends §23's card to the platform share sheet.
+///
+/// Sits beside [_BackButton] rather than in an app bar: Phase 4 removed the
+/// bar so the back button could scroll away with the header, and a share
+/// action pinned above scrolled content would land on the text.
+class _ShareButton extends ConsumerStatefulWidget {
+  final AnimalProfile profile;
+  const _ShareButton({required this.profile});
+
+  @override
+  ConsumerState<_ShareButton> createState() => _ShareButtonState();
+}
+
+class _ShareButtonState extends ConsumerState<_ShareButton> {
+  bool _sharing = false;
+
+  Future<void> _share() async {
+    // Guarded, not merely disabled: two taps in one frame would open two
+    // sheets. The same trap Phase 3's publish and Phase 4's confirm hit.
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    try {
+      // Resolve the photo *before* rendering, and decide synchronously
+      // whether there is one. The offscreen render paints a single frame, so
+      // an unresolved image draws neither the photo nor its fallback and the
+      // card comes out with an empty ring. Precaching alone is not enough: a
+      // missing asset never enters the cache, and its error path is async too.
+      final photo = await _resolvePhoto(widget.profile.animal.photoUrl);
+
+      // The image is optional by design. If the offscreen render fails --
+      // and it does, on some devices -- the text still goes.
+      final path = await ref.read(shareCardRendererProvider)(
+        widget.profile,
+        photo: photo,
+      );
+      await ref.read(shareServiceProvider).share(
+        text: shareTextFor(widget.profile),
+        imagePath: path,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not share this animal.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  /// The animal's image if it loads, null if it does not.
+  Future<ImageProvider?> _resolvePhoto(String path) async {
+    final provider = AnimalPhoto.providerFor(path);
+    var ok = true;
+    await precacheImage(provider, context, onError: (_, _) => ok = false);
+    return ok ? provider : null;
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    right: 4,
+    top: MediaQuery.of(context).padding.top + 4,
+    child: IconButton(
+      icon: _sharing
+          ? const SizedBox(
+              height: 18,
+              width: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.ios_share),
+      color: AppColors.ink,
+      onPressed: _sharing ? null : _share,
+    ),
   );
 }

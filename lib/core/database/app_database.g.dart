@@ -3202,7 +3202,7 @@ class UserBadgesCompanion extends UpdateCompanion<UserBadge> {
   }
 }
 
-class $FriendsTable extends Friends with TableInfo<$FriendsTable, Friend> {
+class $FriendsTable extends Friends with TableInfo<$FriendsTable, FriendRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -3271,7 +3271,7 @@ class $FriendsTable extends Friends with TableInfo<$FriendsTable, Friend> {
   static const String $name = 'friends';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Friend> instance, {
+    Insertable<FriendRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -3322,9 +3322,9 @@ class $FriendsTable extends Friends with TableInfo<$FriendsTable, Friend> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Friend map(Map<String, dynamic> data, {String? tablePrefix}) {
+  FriendRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Friend(
+    return FriendRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -3354,13 +3354,13 @@ class $FriendsTable extends Friends with TableInfo<$FriendsTable, Friend> {
   }
 }
 
-class Friend extends DataClass implements Insertable<Friend> {
+class FriendRow extends DataClass implements Insertable<FriendRow> {
   final String id;
   final String userId;
   final String friendUserId;
   final String status;
   final DateTime createdAt;
-  const Friend({
+  const FriendRow({
     required this.id,
     required this.userId,
     required this.friendUserId,
@@ -3388,12 +3388,12 @@ class Friend extends DataClass implements Insertable<Friend> {
     );
   }
 
-  factory Friend.fromJson(
+  factory FriendRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Friend(
+    return FriendRow(
       id: serializer.fromJson<String>(json['id']),
       userId: serializer.fromJson<String>(json['userId']),
       friendUserId: serializer.fromJson<String>(json['friendUserId']),
@@ -3413,21 +3413,21 @@ class Friend extends DataClass implements Insertable<Friend> {
     };
   }
 
-  Friend copyWith({
+  FriendRow copyWith({
     String? id,
     String? userId,
     String? friendUserId,
     String? status,
     DateTime? createdAt,
-  }) => Friend(
+  }) => FriendRow(
     id: id ?? this.id,
     userId: userId ?? this.userId,
     friendUserId: friendUserId ?? this.friendUserId,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
   );
-  Friend copyWithCompanion(FriendsCompanion data) {
-    return Friend(
+  FriendRow copyWithCompanion(FriendsCompanion data) {
+    return FriendRow(
       id: data.id.present ? data.id.value : this.id,
       userId: data.userId.present ? data.userId.value : this.userId,
       friendUserId: data.friendUserId.present
@@ -3440,7 +3440,7 @@ class Friend extends DataClass implements Insertable<Friend> {
 
   @override
   String toString() {
-    return (StringBuffer('Friend(')
+    return (StringBuffer('FriendRow(')
           ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('friendUserId: $friendUserId, ')
@@ -3455,7 +3455,7 @@ class Friend extends DataClass implements Insertable<Friend> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Friend &&
+      (other is FriendRow &&
           other.id == this.id &&
           other.userId == this.userId &&
           other.friendUserId == this.friendUserId &&
@@ -3463,7 +3463,7 @@ class Friend extends DataClass implements Insertable<Friend> {
           other.createdAt == this.createdAt);
 }
 
-class FriendsCompanion extends UpdateCompanion<Friend> {
+class FriendsCompanion extends UpdateCompanion<FriendRow> {
   final Value<String> id;
   final Value<String> userId;
   final Value<String> friendUserId;
@@ -3490,7 +3490,7 @@ class FriendsCompanion extends UpdateCompanion<Friend> {
        friendUserId = Value(friendUserId),
        status = Value(status),
        createdAt = Value(createdAt);
-  static Insertable<Friend> custom({
+  static Insertable<FriendRow> custom({
     Expression<String>? id,
     Expression<String>? userId,
     Expression<String>? friendUserId,
@@ -6429,14 +6429,14 @@ class $$FriendsTableTableManager
         RootTableManager<
           _$AppDatabase,
           $FriendsTable,
-          Friend,
+          FriendRow,
           $$FriendsTableFilterComposer,
           $$FriendsTableOrderingComposer,
           $$FriendsTableAnnotationComposer,
           $$FriendsTableCreateCompanionBuilder,
           $$FriendsTableUpdateCompanionBuilder,
-          (Friend, BaseReferences<_$AppDatabase, $FriendsTable, Friend>),
-          Friend,
+          (FriendRow, BaseReferences<_$AppDatabase, $FriendsTable, FriendRow>),
+          FriendRow,
           PrefetchHooks Function()
         > {
   $$FriendsTableTableManager(_$AppDatabase db, $FriendsTable table)
@@ -6494,14 +6494,14 @@ typedef $$FriendsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $FriendsTable,
-      Friend,
+      FriendRow,
       $$FriendsTableFilterComposer,
       $$FriendsTableOrderingComposer,
       $$FriendsTableAnnotationComposer,
       $$FriendsTableCreateCompanionBuilder,
       $$FriendsTableUpdateCompanionBuilder,
-      (Friend, BaseReferences<_$AppDatabase, $FriendsTable, Friend>),
-      Friend,
+      (FriendRow, BaseReferences<_$AppDatabase, $FriendsTable, FriendRow>),
+      FriendRow,
       PrefetchHooks Function()
     >;
 typedef $$ReportsTableCreateCompanionBuilder = ReportsCompanion Function({

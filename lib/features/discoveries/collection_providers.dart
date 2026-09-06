@@ -11,25 +11,36 @@ final collectionRepositoryProvider = Provider<CollectionRepository>(
   (ref) => throw UnimplementedError('overridden in main()'),
 );
 
-/// The signed-in user's field guide.
+/// A field guide, by user id.
 ///
-/// Returns null when nobody is signed in rather than throwing: the router
-/// keeps a signed-out user off this tab, and a screen that crashes on a state
-/// the router prevents is a worse failure than one that renders nothing.
-final collectionSummaryProvider = FutureProvider<CollectionSummary?>((
-  ref,
-) async {
-  final user = ref.watch(authRepositoryProvider).currentUser;
-  if (user == null) return null;
-  return ref.watch(collectionRepositoryProvider).summary(user.id);
-});
+/// A family since Phase 6: the Friends tab opens a friend's guide, and each
+/// needs its own cache entry.
+///
+/// Phase 5 noted that the *repository* was already scoped for this, which was
+/// true — `summary(String userId)` needed no new method. But this provider
+/// hardcoded the signed-in user, and the screen reads the provider, so the
+/// reuse cost a refactor after all.
+final collectionSummaryProvider =
+    FutureProvider.family<CollectionSummary?, String>((ref, userId) async {
+      return ref.watch(collectionRepositoryProvider).summary(userId);
+    });
 
-/// The signed-in user's badges.
+/// One person's badges.
 ///
 /// Kept separate from [collectionSummaryProvider] so a slow badge evaluation
 /// cannot hold up the shelves: the guide renders, the wall fills in.
-final badgesProvider = FutureProvider<List<EarnedBadge>>((ref) async {
-  final user = ref.watch(authRepositoryProvider).currentUser;
-  if (user == null) return const [];
-  return ref.watch(collectionRepositoryProvider).badges(user.id);
+final badgesProvider = FutureProvider.family<List<EarnedBadge>, String>((
+  ref,
+  userId,
+) async {
+  return ref.watch(collectionRepositoryProvider).badges(userId);
 });
+
+/// The signed-in user's id, or null.
+///
+/// Kept separate so the screen can default to "me" without every consumer
+/// repeating the auth lookup — and so the signed-out case lives in the screen,
+/// since a family cannot be watched without a key.
+final myUserIdProvider = Provider<String?>(
+  (ref) => ref.watch(authRepositoryProvider).currentUser?.id,
+);
