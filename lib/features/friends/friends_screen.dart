@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_providers.dart';
@@ -60,10 +61,14 @@ class FriendsScreen extends ConsumerWidget {
                 color: AppColors.surface,
                 child: Column(
                   children: [
-                    // Task 3 gives this a destination: the friend's own field
-                    // guide. Left as a no-op tap rather than a dead row, so
-                    // the affordance and the route land together.
-                    for (final f in mine) FriendRow(user: f.user, onTap: () {}),
+                    for (final f in mine)
+                      FriendRow(
+                        user: f.user,
+                        // Their field guide — Phase 5's screen, given a user.
+                        onTap: () => GoRouter.of(
+                          context,
+                        ).push('/friends/${f.user.id}'),
+                      ),
                   ],
                 ),
               ),

@@ -95,6 +95,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // full-screen card, not a fifth tab. authRedirect already returns null
       // for any signed-in, onboarded path outside onboarding and pre-auth, so
       // this needs no redirect change -- read, not edited.
+      // Outside the shell, like the animal card: a friend's guide is a place
+      // you go and come back from, not a fifth tab.
+      GoRoute(
+        path: '/friends/:id',
+        builder: (_, state) =>
+            DiscoveriesScreen(userId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/animal/:id',
         builder: (_, state) =>
