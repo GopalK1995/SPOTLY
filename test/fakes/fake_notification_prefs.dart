@@ -3,19 +3,21 @@ import 'package:spotly/shared/repositories/notification_prefs.dart';
 /// In-memory preferences, seeded from each channel's own default so a test
 /// that says nothing about a channel gets the shipping behaviour.
 class FakeNotificationPrefs implements NotificationPrefs {
-  final Map<NotificationChannel, bool> _values = {
+  /// Public so a test can flip a channel after construction:
+  /// `FakeNotificationPrefs()..values[NotificationChannel.nearby] = true`.
+  final Map<NotificationChannel, bool> values = {
     for (final c in NotificationChannel.values) c: c.defaultOn,
   };
 
   FakeNotificationPrefs([Map<NotificationChannel, bool> overrides = const {}]) {
-    _values.addAll(overrides);
+    values.addAll(overrides);
   }
 
   @override
   Future<bool> isEnabled(NotificationChannel channel) async =>
-      _values[channel]!;
+      values[channel]!;
 
   @override
   Future<void> setEnabled(NotificationChannel channel, bool value) async =>
-      _values[channel] = value;
+      values[channel] = value;
 }

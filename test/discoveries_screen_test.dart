@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/features/notifications/notification_providers.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/discoveries/collection_providers.dart';
 import 'package:spotly/features/discoveries/discoveries_screen.dart';
@@ -14,6 +15,8 @@ import 'package:spotly/shared/models/species.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
 import 'package:spotly/shared/repositories/collection_repository.dart';
 
+import 'fakes/fake_notification_prefs.dart';
+import 'fakes/fake_notification_service.dart';
 import 'fakes/fake_animal_repository.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_collection_repository.dart';
@@ -53,6 +56,11 @@ CollectionSummary _summary({
 Widget _app(CollectionRepository repo) => ProviderScope(
   overrides: [
     collectionRepositoryProvider.overrideWithValue(repo),
+    // badgesProvider runs the milestone watcher as a side effect (Phase 7),
+    // and the notification providers throw when unoverridden on purpose, so
+    // that a screen silently doing nothing cannot pass for working.
+    notificationServiceProvider.overrideWithValue(FakeNotificationService()),
+    notificationPrefsProvider.overrideWithValue(FakeNotificationPrefs()),
     // The shelf cards resolve their rarity ring through the species list.
     animalRepositoryProvider.overrideWithValue(
       FakeAnimalRepository(species: const [_streetDog]),

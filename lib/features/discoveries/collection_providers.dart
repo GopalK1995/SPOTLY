@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../notifications/milestone_watcher.dart';
+import '../notifications/notification_providers.dart';
 
 import '../../shared/models/collection_summary.dart';
 import '../../shared/models/earned_badge.dart';
@@ -29,11 +34,35 @@ final collectionSummaryProvider =
 ///
 /// Kept separate from [collectionSummaryProvider] so a slow badge evaluation
 /// cannot hold up the shelves: the guide renders, the wall fills in.
+/// One instance, because the watcher remembers what it has already seen.
+/// A new one per rebuild would treat every read as a first look and stay
+/// permanently silent.
+final milestoneWatcherProvider = Provider<MilestoneWatcher>(
+  (ref) => MilestoneWatcher(
+    notifications: ref.watch(notificationServiceProvider),
+    prefs: ref.watch(notificationPrefsProvider),
+  ),
+);
+
 final badgesProvider = FutureProvider.family<List<EarnedBadge>, String>((
   ref,
   userId,
 ) async {
-  return ref.watch(collectionRepositoryProvider).badges(userId);
+  final badges = await ref.watch(collectionRepositoryProvider).badges(userId);
+
+  // Fire-and-forget: a notification must never delay or fail the screen that
+  // triggered it.
+  unawaited(
+    ref
+        .read(milestoneWatcherProvider)
+        .check(
+          userId: userId,
+          signedInUserId: ref.read(myUserIdProvider),
+          badges: badges,
+        ),
+  );
+
+  return badges;
 });
 
 /// The signed-in user's id, or null.
