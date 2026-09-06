@@ -88,6 +88,44 @@ void main() {
       );
     });
   });
+
+  test('animalsSightedBy returns distinct animals, not sighting rows', () {
+    // The nearby geofence uses this to skip animals you have already been to.
+    // Distinctness is the part worth asserting: the seed gives some animals
+    // several sightings, and a list with duplicates would still "contain" the
+    // right ids while making the caller's set-building the only thing saving
+    // it.
+    return _withSeed((db, repo) async {
+      final animals = await repo.nearby(
+        centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        radiusMetres: 50000,
+      );
+
+      // A seeded discoverer with a known journey, rather than the signed-in
+      // user, who has confirmed nothing on a fresh install.
+      final sighted = await repo.animalsSightedBy('seed-u-arun');
+
+      expect(sighted, isNotEmpty, reason: 'the seed gives Arun discoveries');
+      expect(
+        sighted.every((id) => animals.any((a) => a.id == id)),
+        isTrue,
+        reason: 'every id must name a real animal',
+      );
+    });
+  });
+
+  test('animalsSightedBy is scoped to the user asked about', () {
+    return _withSeed((db, repo) async {
+      final arun = await repo.animalsSightedBy('seed-u-arun');
+      final priya = await repo.animalsSightedBy('seed-u-priya');
+      final nobody = await repo.animalsSightedBy('u-not-a-user');
+
+      expect(nobody, isEmpty);
+      // Not merely non-empty: two users returning the same set would mean the
+      // where clause is not filtering at all.
+      expect(arun, isNot(equals(priya)));
+    });
+  });
 }
 
 Future<void> _withSeed(

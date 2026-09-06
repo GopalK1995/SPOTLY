@@ -99,8 +99,8 @@ class DriftCollectionRepository implements CollectionRepository {
     // test that constructs this one, for no difference in behaviour.
     final friendIds =
         (await (_db.select(
-          _db.friends,
-        )..where((f) => f.userId.equals(userId))).get())
+              _db.friends,
+            )..where((f) => f.userId.equals(userId))).get())
             .map((f) => f.friendUserId)
             .toSet();
 

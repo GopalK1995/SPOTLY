@@ -59,6 +59,17 @@ class DriftAnimalRepository implements AnimalRepository {
   }
 
   @override
+  Future<Set<String>> animalsSightedBy(String userId) async {
+    // Distinct animal ids, not sighting rows: someone who confirmed the same
+    // animal four times is still one animal to skip.
+    final q = _db.selectOnly(_db.sightings, distinct: true)
+      ..addColumns([_db.sightings.animalId])
+      ..where(_db.sightings.userId.equals(userId));
+    final rows = await q.get();
+    return {for (final r in rows) r.read(_db.sightings.animalId)!};
+  }
+
+  @override
   Future<AnimalProfile?> profile(String animalId) async {
     final row = await (_db.select(
       _db.animals,
@@ -252,5 +263,4 @@ class DriftAnimalRepository implements AnimalRepository {
     note: r.notes,
     observedAt: r.observedAt,
   );
-
 }

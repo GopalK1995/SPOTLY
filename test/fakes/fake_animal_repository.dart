@@ -39,6 +39,13 @@ class FakeAnimalRepository implements AnimalRepository {
   /// behaves like an animal that does not exist.
   final profiles = <String, AnimalProfile>{};
 
+  /// Animals this fake reports as already sighted, keyed by user.
+  final sightedBy = <String, Set<String>>{};
+
+  @override
+  Future<Set<String>> animalsSightedBy(String userId) async =>
+      sightedBy[userId] ?? const {};
+
   @override
   Future<AnimalProfile?> profile(String animalId) async => profiles[animalId];
 
@@ -66,6 +73,9 @@ class ThrowingAnimalRepository implements AnimalRepository {
     required Animal animal,
     required Sighting sighting,
   }) async => throw Exception('no database');
+  @override
+  Future<Set<String>> animalsSightedBy(String userId) async =>
+      throw Exception('no database');
   @override
   Future<AnimalProfile?> profile(String animalId) async =>
       throw Exception('no database');

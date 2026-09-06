@@ -24,6 +24,17 @@ abstract interface class AnimalRepository {
   /// because the two carry different risks: publish creates, this appends.
   Future<void> confirmSighting(Sighting sighting);
 
+  /// The ids of animals [userId] has already recorded a sighting for.
+  ///
+  /// A set, not a list: every caller asks "is this one in it", and the only
+  /// caller so far asks that once per nearby animal.
+  ///
+  /// Exists so geofencing can skip animals you have already confirmed.
+  /// Without it the nearby alert would keep nudging you toward an animal you
+  /// have already been to, which is the fastest way to make someone turn the
+  /// whole feature off.
+  Future<Set<String>> animalsSightedBy(String userId);
+
   /// Everything the animal card shows, in one call. Null when the animal does
   /// not exist.
   ///

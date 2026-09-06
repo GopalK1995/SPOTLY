@@ -52,8 +52,8 @@ class DriftFriendRepository implements FriendRepository {
   Future<List<SpotlyUser>> addable(String userId) async {
     final already =
         (await (_db.select(
-          _db.friends,
-        )..where((f) => f.userId.equals(userId))).get())
+              _db.friends,
+            )..where((f) => f.userId.equals(userId))).get())
             .map((f) => f.friendUserId)
             .toSet();
 

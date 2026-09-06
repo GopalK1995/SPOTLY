@@ -118,6 +118,11 @@ class _NotificationSettingsScreenState
     if (mounted) {
       setState(() => _values![NotificationChannel.nearby] = true);
     }
+
+    // The preference alone monitors nothing. Without this the switch reads
+    // "on", both permissions are granted, and no fence is ever registered --
+    // a feature that is fully wired everywhere except at the point of use.
+    await refreshNearbyFences(ref);
   }
 
   void _refuse(String message) {
