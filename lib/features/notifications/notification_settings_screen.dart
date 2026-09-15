@@ -176,8 +176,6 @@ class _NotificationSettingsScreenState
                           color: AppColors.muted,
                         ),
                       ),
-                      activeThumbColor: AppColors.onPrimary,
-                      activeTrackColor: AppColors.primary,
                     ),
                 ],
               ),

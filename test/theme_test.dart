@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotly/core/theme/app_colors.dart';
+import 'package:spotly/core/theme/app_theme.dart';
 import 'package:spotly/shared/models/rarity_tier.dart';
 
 /// WCAG 2.1 relative luminance.
@@ -19,6 +20,10 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
+  // AppTheme.dark() builds GoogleFonts text styles, which reach for the
+  // binding. Harmless here, but it prints a wall of warning at every run.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   // Every value from the spec's Global Constraints is asserted individually.
   // A set-size / "all distinct" check is NOT sufficient: mutation testing during
   // review proved a wrong-but-still-distinct rarity colour passed silently.
@@ -125,6 +130,60 @@ void main() {
           reason: '$tier label on its own chip',
         );
       }
+    });
+
+    test('an off switch still shows its thumb', () {
+      // Found on the device, not in the suite: Material 3 draws the inactive
+      // thumb in `colorScheme.outline`, which here is the hairline border
+      // colour. The one interactive switch on the notifications screen read
+      // as less available than the two disabled ones beside it.
+      //
+      // Resolved through the theme rather than against the hexes, so this
+      // fails if someone deletes the switchTheme and the defaults come back.
+      final switches = AppTheme.dark().switchTheme;
+      Color thumb(Set<WidgetState> states) =>
+          switches.thumbColor!.resolve(states)!;
+      Color track(Set<WidgetState> states) =>
+          switches.trackColor!.resolve(states)!;
+
+      // 3.0, not 4.5: a switch thumb is a UI element, not text.
+      expect(
+        _contrast(thumb(const {}), track(const {})),
+        greaterThanOrEqualTo(3.0),
+        reason: 'an off switch must be visibly off, not blank',
+      );
+      expect(
+        _contrast(
+          thumb(const {WidgetState.selected}),
+          track(const {WidgetState.selected}),
+        ),
+        greaterThanOrEqualTo(3.0),
+        reason: 'an on switch too',
+      );
+    });
+
+    test('a disabled switch reads dimmer than an enabled one', () {
+      // The actual complaint on the device was ordering, not absolute
+      // contrast: whatever the numbers, disabled has to recede relative to
+      // enabled, or the screen tells the user the wrong thing about what they
+      // can touch.
+      final switches = AppTheme.dark().switchTheme;
+      final ground = AppColors.bg;
+
+      // Composited, because the disabled colour is translucent and
+      // `_contrast` reads raw channels. Measuring it uncomposited returns the
+      // enabled colour's own ratio and the comparison passes for both, which
+      // is how the first version of this test came out green against a theme
+      // that had no disabled state at all.
+      double onGround(Set<WidgetState> states) => _contrast(
+        Color.alphaBlend(switches.thumbColor!.resolve(states)!, ground),
+        ground,
+      );
+
+      expect(
+        onGround(const {WidgetState.disabled}),
+        lessThan(onGround(const {})),
+      );
     });
 
     test('the wash stays pale enough to read as card stock', () {

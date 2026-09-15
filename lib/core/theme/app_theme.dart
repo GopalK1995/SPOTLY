@@ -79,6 +79,43 @@ abstract final class AppTheme {
           foregroundColor: AppColors.text,
         ),
       ),
+      // Material 3 draws the inactive thumb in `colorScheme.outline`, which
+      // here is the hairline border colour: on the switch's dark track that
+      // is invisible, and on the device the one INTERACTIVE switch read as
+      // less available than the two disabled ones beside it. Spelled out per
+      // state rather than nudging one token, since `outline` is doing its own
+      // job correctly elsewhere.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.muted.withValues(alpha: 0.38);
+          }
+          return states.contains(WidgetState.selected)
+              ? AppColors.onPrimary
+              : AppColors.muted;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.surface.withValues(alpha: 0.5);
+          }
+          return states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : AppColors.surface;
+        }),
+        trackOutlineColor: const WidgetStatePropertyAll(AppColors.border),
+      ),
+      // The default snack bar is a light slab, which on this ground looks like
+      // a piece of another app. It carries the refusal message, so it is the
+      // last thing that should look like a glitch.
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.surface,
+        contentTextStyle: const TextStyle(color: AppColors.text, fontSize: 14),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
         space: 1,
