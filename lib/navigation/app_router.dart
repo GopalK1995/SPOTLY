@@ -199,13 +199,11 @@ class _AppShell extends StatelessWidget {
             topLeft: Radius.circular(28),
             topRight: Radius.circular(28),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.ink.withValues(alpha: 0.10),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
+          // A hairline, not a shadow. A 10%-black blur was doing real work
+          // over a light page; on #0F1613 it paints nothing at all, and the
+          // bar floated with no edge. Separation on a dark ground comes from
+          // a border.
+          border: const Border(top: BorderSide(color: AppColors.border)),
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.only(
@@ -223,7 +221,7 @@ class _AppShell extends StatelessWidget {
                 (states) => IconThemeData(
                   color: states.contains(WidgetState.selected)
                       ? AppColors.primary
-                      : AppColors.ink.withValues(alpha: 0.45),
+                      : AppColors.muted,
                 ),
               ),
               labelTextStyle: WidgetStateProperty.resolveWith(
@@ -234,7 +232,7 @@ class _AppShell extends StatelessWidget {
                       : FontWeight.w600,
                   color: states.contains(WidgetState.selected)
                       ? AppColors.primary
-                      : AppColors.ink.withValues(alpha: 0.45),
+                      : AppColors.muted,
                 ),
               ),
             ),

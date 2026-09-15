@@ -68,21 +68,9 @@ class _Stat extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.5,
-          color: AppColors.ink.withValues(alpha: 0.55),
-        ),
-      ),
+      Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
       if (sub != null)
-        Text(
-          sub!,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.ink.withValues(alpha: 0.4),
-          ),
-        ),
+        Text(sub!, style: TextStyle(fontSize: 11, color: AppColors.muted)),
     ],
   );
 }

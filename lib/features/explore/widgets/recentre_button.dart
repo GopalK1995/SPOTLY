@@ -23,7 +23,7 @@ class RecentreButton extends StatelessWidget {
         color: AppColors.surface,
         shape: const CircleBorder(),
         elevation: 3,
-        shadowColor: AppColors.ink.withValues(alpha: 0.3),
+        shadowColor: AppColors.shadow.withValues(alpha: 0.4),
         child: InkWell(
           onTap: onPressed,
           customBorder: const CircleBorder(),

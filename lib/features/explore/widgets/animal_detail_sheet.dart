@@ -83,7 +83,7 @@ class AnimalDetailSheet extends StatelessWidget {
               width: 44,
               height: 5,
               decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.18),
+                color: AppColors.border,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -126,9 +126,7 @@ class AnimalDetailSheet extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       species?.name ?? 'Species unknown',
-                      style: text.bodyMedium?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.6),
-                      ),
+                      style: text.bodyMedium?.copyWith(color: AppColors.muted),
                     ),
                     if (tier != null) ...[
                       const SizedBox(height: 8),
@@ -233,13 +231,7 @@ class _Stat extends StatelessWidget {
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: AppColors.ink.withValues(alpha: 0.55),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
       ],
     );
   }

@@ -49,7 +49,7 @@ class AnimalCardScreen extends ConsumerWidget {
     // "COMMUNITY OBSERVATIONS" as soon as the card was scrolled. The button
     // now sits inside the header and scrolls away with it.
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       body: profile.when(
         loading: () => const _Message(null),
         error: (_, _) => const _Message('Could not load this animal.'),
@@ -210,7 +210,7 @@ class _Section extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 letterSpacing: 1.1,
-                color: AppColors.ink,
+                color: AppColors.text,
               ),
             ),
             const SizedBox(height: 14),
@@ -241,13 +241,7 @@ class _Stat extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          color: AppColors.ink.withValues(alpha: 0.55),
-        ),
-      ),
+      Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ],
   );
 }

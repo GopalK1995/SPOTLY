@@ -44,13 +44,13 @@ class ObservationBars extends StatelessWidget {
                 ),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(9),
                     child: LinearProgressIndicator(
                       // Guarding `total`, not the count: 0/0 is NaN, which
                       // paints nothing and logs nothing.
                       value: total == 0 ? 0 : (counts[state] ?? 0) / total,
                       minHeight: 8,
-                      backgroundColor: AppColors.background,
+                      backgroundColor: AppColors.border,
                       valueColor: AlwaysStoppedAnimation(_colors[state]!),
                     ),
                   ),
@@ -79,7 +79,7 @@ class ObservationBars extends StatelessWidget {
           style: TextStyle(
             fontSize: 11.5,
             height: 1.35,
-            color: AppColors.ink.withValues(alpha: 0.5),
+            color: AppColors.muted,
           ),
         ),
       ],

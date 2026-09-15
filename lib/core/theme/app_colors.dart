@@ -43,6 +43,14 @@ abstract final class AppColors {
   /// legible label in either direction — white reaches 3.76 and darkening the
   /// red only reaches 4.44 at 76%. This one clears 5.06 for its label while
   /// still standing off the ground at 3.20.
+  /// For the few elements that sit on the MAP rather than on the app.
+  ///
+  /// The map renders light raster tiles, so a marker there still needs a real
+  /// shadow to lift off. Everywhere else on the dark ground a shadow is
+  /// invisible and separation comes from [border] instead -- which is why this
+  /// is a named exception and not a general elevation colour.
+  static const shadow = Color(0xFF000000);
+
   static const danger = Color(0xFFC81E1E);
   static const onDanger = text;
 
@@ -69,16 +77,10 @@ abstract final class AppColors {
   /// which is exactly why this was easy to miss by looking.
   static Color rarityOnDark(RarityTier t) =>
       Color.lerp(rarity(t), Colors.white, 0.30)!;
-
   static Color rarityWash(RarityTier t) =>
       Color.lerp(rarity(t), Colors.white, 0.82)!;
 
   /// The ink used on a [rarityWash] face.
   static Color rarityInk(RarityTier t) =>
       Color.lerp(rarity(t), Colors.black, 0.72)!;
-
-  // Kept so Phase 0-6 screens compile while they are migrated one at a time.
-  // Both now point at the dark ground rather than the old mint.
-  static const background = bg;
-  static const ink = text;
 }

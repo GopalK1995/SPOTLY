@@ -40,7 +40,7 @@ class NearbyPrompt extends StatelessWidget {
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 1.1,
-              color: AppColors.ink,
+              color: AppColors.text,
             ),
           ),
           const SizedBox(height: 14),
@@ -66,7 +66,7 @@ class NearbyPrompt extends StatelessWidget {
                           find.bucket.label,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.ink.withValues(alpha: 0.55),
+                            color: AppColors.muted,
                           ),
                         ),
                       ],
@@ -87,7 +87,7 @@ class NearbyPrompt extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               height: 1.35,
-              color: AppColors.ink.withValues(alpha: 0.5),
+              color: AppColors.muted,
             ),
           ),
         ],

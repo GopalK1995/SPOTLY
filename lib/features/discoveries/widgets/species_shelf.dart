@@ -41,7 +41,7 @@ class SpeciesShelf extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                     letterSpacing: 0.2,
-                    color: AppColors.ink,
+                    color: AppColors.text,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -50,7 +50,7 @@ class SpeciesShelf extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.ink.withValues(alpha: 0.45),
+                    color: AppColors.muted,
                   ),
                 ),
               ],

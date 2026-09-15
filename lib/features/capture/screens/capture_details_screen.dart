@@ -24,10 +24,10 @@ class CaptureDetailsScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('About this spot'),
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -87,9 +87,7 @@ class CaptureDetailsScreen extends ConsumerWidget {
           ),
           Text(
             'Optional — brown coat, bent left ear, blue collar',
-            style: text.bodySmall?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.55),
-            ),
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -124,7 +122,7 @@ class CaptureDetailsScreen extends ConsumerWidget {
           Text(
             HealthObservation.disclaimer,
             style: text.bodySmall?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.55),
+              color: AppColors.muted,
               fontStyle: FontStyle.italic,
             ),
           ),

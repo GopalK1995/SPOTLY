@@ -38,17 +38,16 @@ Future<String?> renderShareCard(
     final buildOwner = BuildOwner(focusManager: FocusManager());
     renderView.prepareInitialFrame();
 
-    final element =
-        RenderObjectToWidgetAdapter<RenderBox>(
-          container: boundary,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(),
-              child: ShareCard(profile: profile, photo: photo),
-            ),
-          ),
-        ).attachToRenderTree(buildOwner);
+    final element = RenderObjectToWidgetAdapter<RenderBox>(
+      container: boundary,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: ShareCard(profile: profile, photo: photo),
+        ),
+      ),
+    ).attachToRenderTree(buildOwner);
 
     buildOwner
       ..buildScope(element)

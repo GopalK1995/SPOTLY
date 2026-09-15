@@ -153,7 +153,7 @@ class _SpotlyMapViewState extends State<SpotlyMapView> {
     final centreLatLng = LatLng(widget.centre.lat, widget.centre.lng);
 
     return Container(
-      color: AppColors.background,
+      color: AppColors.bg,
       child: FlutterMap(
         mapController: _mapController,
         options: MapOptions(
@@ -359,7 +359,7 @@ class _ClusterBubble extends StatelessWidget {
           border: Border.all(color: AppColors.surface, width: 3),
           boxShadow: [
             BoxShadow(
-              color: AppColors.ink.withValues(alpha: 0.30),
+              color: AppColors.shadow.withValues(alpha: 0.30),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -402,7 +402,7 @@ class _BasemapUnavailableNotice extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.ink.withValues(alpha: 0.12),
+                color: AppColors.shadow.withValues(alpha: 0.35),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
@@ -414,7 +414,7 @@ class _BasemapUnavailableNotice extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.ink.withValues(alpha: 0.75),
+              color: AppColors.muted,
             ),
           ),
         ),

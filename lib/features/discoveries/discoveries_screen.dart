@@ -33,7 +33,7 @@ class DiscoveriesScreen extends ConsumerWidget {
     // handled here rather than inside the provider.
     if (viewing == null) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
         body: SafeArea(child: _Message('Sign in to start your field guide.')),
       );
     }
@@ -43,15 +43,15 @@ class DiscoveriesScreen extends ConsumerWidget {
     final badges = ref.watch(badgesProvider(viewing));
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       // A friend's guide is pushed, so it needs a way back and a name. Your
       // own is a tab, and a tab with a back button is a bug.
       appBar: isMine
           ? null
           : AppBar(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.bg,
               elevation: 0,
-              foregroundColor: AppColors.ink,
+              foregroundColor: AppColors.text,
               title: Text(_friendName(ref, viewing) ?? 'Field guide'),
             ),
       body: SafeArea(
@@ -126,7 +126,7 @@ class _Guide extends StatelessWidget {
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 1.2,
-              color: AppColors.ink,
+              color: AppColors.text,
             ),
           ),
         ),
@@ -196,7 +196,7 @@ class _EmptyGuide extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.5,
               height: 1.45,
-              color: AppColors.ink.withValues(alpha: 0.55),
+              color: AppColors.muted,
             ),
           ),
         ],

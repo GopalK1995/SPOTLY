@@ -52,7 +52,9 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
       // (§22). `describe` is contracted never to throw and is internally
       // bounded, so the worst case here is a null after five seconds -- the
       // discovery saves either way.
-      final place = await ref.read(placeNameServiceProvider).describe(published);
+      final place = await ref
+          .read(placeNameServiceProvider)
+          .describe(published);
 
       final photoPath = await ref
           .read(photoStoreProvider)
@@ -108,10 +110,10 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('Where you found it'),
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
@@ -135,9 +137,7 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
               '${approximateOffsetMetres.round()} metres from where you '
               'actually are, so your exact location is never shared.',
               textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.65),
-              ),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const Spacer(),
             if (_error != null) ...[

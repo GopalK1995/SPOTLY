@@ -195,7 +195,7 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.35,
-                color: AppColors.ink.withValues(alpha: 0.5),
+                color: AppColors.muted,
               ),
             ),
             if (_error != null) ...[
