@@ -37,12 +37,16 @@ final collectionSummaryProvider =
 /// One instance, because the watcher remembers what it has already seen.
 /// A new one per rebuild would treat every read as a first look and stay
 /// permanently silent.
-final milestoneWatcherProvider = Provider<MilestoneWatcher>(
-  (ref) => MilestoneWatcher(
+final milestoneWatcherProvider = Provider<MilestoneWatcher>((ref) {
+  final watcher = MilestoneWatcher(
     notifications: ref.watch(notificationServiceProvider),
     prefs: ref.watch(notificationPrefsProvider),
-  ),
-);
+  );
+  // It owns a StreamController now, so it has to be closed when the provider
+  // is torn down or the analyzer's leak is a real one.
+  ref.onDispose(watcher.dispose);
+  return watcher;
+});
 
 final badgesProvider = FutureProvider.family<List<EarnedBadge>, String>((
   ref,

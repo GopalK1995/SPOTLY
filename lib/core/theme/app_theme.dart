@@ -54,31 +54,13 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(22),
         ),
       ),
-      // Material 3 gives every button a stadium shape. The style lock allows
-      // 9/12/14/22 and nothing fully round, so the default is overridden once
-      // here rather than fought per button; "pill radii everywhere" was on the
-      // avoid list this palette was chosen against.
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          textStyle: GoogleFonts.nunito(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          side: const BorderSide(color: AppColors.border),
-          foregroundColor: AppColors.text,
-        ),
-      ),
+      // No filledButtonTheme or outlinedButtonTheme here any more.
+      //
+      // They existed to drag Material's stadium-shaped buttons back to the
+      // style lock's radii. Phase 9 replaced every one with SpotlyButton and
+      // an architecture test now forbids them returning, so theming a widget
+      // the app never builds is config that can only drift out of step with
+      // the real button.
       // Material 3 draws the inactive thumb in `colorScheme.outline`, which
       // here is the hairline border colour: on the switch's dark track that
       // is invisible, and on the device the one INTERACTIVE switch read as

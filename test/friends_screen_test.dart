@@ -16,11 +16,8 @@ SpotlyUser _user(String id, String name) =>
 
 final _me = _user('u-me', 'Krishna');
 
-Friend _friend(String id, String name) => Friend(
-  id: 'f-$id',
-  user: _user(id, name),
-  since: DateTime(2026, 9, 1),
-);
+Friend _friend(String id, String name) =>
+    Friend(id: 'f-$id', user: _user(id, name), since: DateTime(2026, 9, 1));
 
 Widget _app(FriendRepository repo) => ProviderScope(
   overrides: [

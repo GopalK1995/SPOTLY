@@ -9,6 +9,7 @@ import 'explore_providers.dart';
 import 'widgets/animal_detail_sheet.dart';
 import 'widgets/animal_marker.dart';
 import 'widgets/recentre_button.dart';
+import '../../shared/widgets/spotly_button.dart';
 
 /// The Explore tab: a stylised map of nearby animal sightings.
 ///
@@ -110,7 +111,7 @@ class _ExploreLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: AppColors.background,
+      color: AppColors.bg,
       child: Center(
         child: SizedBox(
           width: 28,
@@ -135,7 +136,7 @@ class _ExploreError extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return ColoredBox(
-      color: AppColors.background,
+      color: AppColors.bg,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -145,7 +146,7 @@ class _ExploreError extends StatelessWidget {
               Icon(
                 Icons.map_outlined,
                 size: 56,
-                color: AppColors.ink.withValues(alpha: 0.25),
+                color: AppColors.muted.withValues(alpha: 0.6),
               ),
               const SizedBox(height: 16),
               Text(
@@ -158,12 +159,14 @@ class _ExploreError extends StatelessWidget {
                 'Check your connection and try again. Your discoveries are '
                 'saved on this device either way.',
                 textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.6),
-                ),
+                style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+              SpotlyButton(
+                label: 'Try again',
+                onPressed: onRetry,
+                expand: false,
+              ),
             ],
           ),
         ),

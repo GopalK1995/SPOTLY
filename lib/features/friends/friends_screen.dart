@@ -25,14 +25,14 @@ class FriendsScreen extends ConsumerWidget {
     // Either one failing is the same story to the reader.
     if (friends.hasError || addable.hasError) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
         body: SafeArea(child: _Message('Could not load your friends.')),
       );
     }
 
     if (friends.isLoading || addable.isLoading) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
         body: SafeArea(child: Center(child: CircularProgressIndicator())),
       );
     }
@@ -51,7 +51,7 @@ class FriendsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -116,7 +116,7 @@ class _Heading extends StatelessWidget {
         fontWeight: FontWeight.w800,
         fontSize: 13,
         letterSpacing: 1.1,
-        color: AppColors.ink,
+        color: AppColors.text,
       ),
     ),
   );
@@ -137,11 +137,7 @@ class _Limit extends StatelessWidget {
     child: Text(
       'Adding people you know is coming soon. For now, these are the '
       'discoverers whose animals are already on your map.',
-      style: TextStyle(
-        fontSize: 13,
-        height: 1.45,
-        color: AppColors.ink.withValues(alpha: 0.55),
-      ),
+      style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.muted),
     ),
   );
 }

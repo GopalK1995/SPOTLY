@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/shared/widgets/spotly_button.dart';
 import 'package:spotly/core/database/app_database.dart';
 import 'package:spotly/core/database/drift_animal_repository.dart';
 import 'package:spotly/core/database/seed_data.dart';
@@ -32,27 +33,27 @@ Future<void> _drainSlowFix(WidgetTester tester) =>
 /// and `FakeLocationService({required bool granted, GeoPoint? position})`.
 Widget _app(AppDatabase db, {Duration locationDelay = Duration.zero}) =>
     ProviderScope(
-  overrides: [
-    animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
-    authRepositoryProvider.overrideWithValue(
-      FakeAuthRepository(
-        initialUser: SpotlyUser(
-          id: 'u1',
-          displayName: 'Krishna',
-          createdAt: DateTime(2026, 8, 1),
+      overrides: [
+        animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+        authRepositoryProvider.overrideWithValue(
+          FakeAuthRepository(
+            initialUser: SpotlyUser(
+              id: 'u1',
+              displayName: 'Krishna',
+              createdAt: DateTime(2026, 8, 1),
+            ),
+          ),
         ),
-      ),
-    ),
-    locationServiceProvider.overrideWithValue(
-      FakeLocationService(
-        granted: true,
-        position: _here,
-        delay: locationDelay,
-      ),
-    ),
-  ],
-  child: const MaterialApp(home: AnimalCardScreen(animalId: 'a1')),
-);
+        locationServiceProvider.overrideWithValue(
+          FakeLocationService(
+            granted: true,
+            position: _here,
+            delay: locationDelay,
+          ),
+        ),
+      ],
+      child: const MaterialApp(home: AnimalCardScreen(animalId: 'a1')),
+    );
 
 /// A seeded in-memory database, closed when the test ends.
 ///
@@ -165,8 +166,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Yes, but no observation picked: the confirm button stays disabled.
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Confirm sighting'),
+    final button = tester.widget<SpotlyButton>(
+      find.widgetWithText(SpotlyButton, 'Confirm sighting'),
     );
     expect(button.onPressed, isNull);
   });
@@ -270,9 +271,7 @@ void main() {
     // from the animal. Re-fuzzing the animal's approximate point would walk it
     // a further 150m on every confirmation. Reusing it as-is does neither.
     final db = await _db();
-    await tester.pumpWidget(
-      _app(db, locationDelay: _slowFix),
-    );
+    await tester.pumpWidget(_app(db, locationDelay: _slowFix));
     await tester.pumpAndSettle();
 
     final repo = DriftAnimalRepository(db);

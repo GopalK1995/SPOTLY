@@ -10,6 +10,7 @@ import '../../../shared/utils/approximate_location.dart';
 import '../../auth/auth_providers.dart';
 import '../../explore/explore_providers.dart';
 import '../animal_providers.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// §13's confirmation: "I found this animal" → "Is this Bruno?".
 ///
@@ -155,21 +156,22 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: SpotlyButton(
+                    label: 'No',
+                    variant: SpotlyButtonVariant.neutral,
                     onPressed: () {
                       // A different animal is a new discovery, not a
                       // correction to this one.
                       Navigator.of(context).pop();
                       GoRouter.of(context).push('/capture');
                     },
-                    child: const Text('No'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(
+                  child: SpotlyButton(
+                    label: 'Yes',
                     onPressed: () => setState(() => _identified = true),
-                    child: const Text('Yes'),
                   ),
                 ),
               ],
@@ -195,7 +197,7 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.35,
-                color: AppColors.ink.withValues(alpha: 0.5),
+                color: AppColors.muted,
               ),
             ),
             if (_error != null) ...[
@@ -203,20 +205,12 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
               Text(_error!, style: const TextStyle(color: AppColors.injured)),
             ],
             const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                // Disabled until an observation is chosen: §32's aggregate
-                // health data is the reason a confirmation is worth writing.
-                onPressed: (_health == null || _saving) ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Confirm sighting'),
-              ),
+            SpotlyButton(
+              label: 'Confirm sighting',
+              loading: _saving,
+              // Disabled until an observation is chosen: §32's aggregate
+              // health data is the reason a confirmation is worth writing.
+              onPressed: (_health == null || _saving) ? null : _save,
             ),
           ],
         ],

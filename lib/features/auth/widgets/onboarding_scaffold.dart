@@ -31,7 +31,7 @@ class OnboardingScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         // Scrolls only when it has to. On a tall screen the ConstrainedBox
         // forces the column to fill the viewport so the Spacers still centre
@@ -76,9 +76,7 @@ class OnboardingScaffold extends StatelessWidget {
                     Text(
                       body,
                       textAlign: TextAlign.center,
-                      style: text.bodyLarge?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.65),
-                      ),
+                      style: text.bodyLarge?.copyWith(color: AppColors.muted),
                     ),
                     const Spacer(),
                     action,
@@ -113,9 +111,7 @@ class _ProgressDots extends StatelessWidget {
           height: 8,
           width: active ? 28 : 8,
           decoration: BoxDecoration(
-            color: active
-                ? AppColors.primary
-                : AppColors.ink.withValues(alpha: 0.15),
+            color: active ? AppColors.primary : AppColors.border,
             borderRadius: BorderRadius.circular(4),
           ),
         );

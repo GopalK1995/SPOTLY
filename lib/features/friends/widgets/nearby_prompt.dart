@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../friend_providers.dart';
 import '../../../shared/field_conduct.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// PRD §14's "Bruno is nearby" — a friend's animal close enough to go and see.
 ///
@@ -40,7 +41,7 @@ class NearbyPrompt extends StatelessWidget {
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 1.1,
-              color: AppColors.ink,
+              color: AppColors.text,
             ),
           ),
           const SizedBox(height: 14),
@@ -66,17 +67,23 @@ class NearbyPrompt extends StatelessWidget {
                           find.bucket.label,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.ink.withValues(alpha: 0.55),
+                            color: AppColors.muted,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton.tonal(
+                  SpotlyButton(
+                    label: 'Find',
+                    expand: false,
+                    // Small: this row is a nudge to go outside (§16), not the
+                    // screen's primary action. At regular size three of these
+                    // stacked down the Friends tab out-shouted the animals'
+                    // own names.
+                    size: SpotlyButtonSize.small,
                     onPressed: () =>
                         GoRouter.of(context).push('/animal/${find.animal.id}'),
-                    child: const Text('Find'),
                   ),
                 ],
               ),
@@ -87,7 +94,7 @@ class NearbyPrompt extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               height: 1.35,
-              color: AppColors.ink.withValues(alpha: 0.5),
+              color: AppColors.muted,
             ),
           ),
         ],

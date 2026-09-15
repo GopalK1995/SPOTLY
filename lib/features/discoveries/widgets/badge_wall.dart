@@ -59,7 +59,7 @@ class BadgeWall extends StatelessWidget {
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 1.1,
-              color: AppColors.ink,
+              color: AppColors.text,
             ),
           ),
           const SizedBox(height: 16),
@@ -109,23 +109,18 @@ class _Row extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
-                  color: earned
-                      ? AppColors.ink
-                      : AppColors.ink.withValues(alpha: 0.6),
+                  color: earned ? AppColors.text : AppColors.muted,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 _subtitle(badge),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.ink.withValues(alpha: 0.55),
-                ),
+                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
               ),
               if (!earned && !badge.locked) ...[
                 const SizedBox(height: 6),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(9),
                   child: LinearProgressIndicator(
                     // Guarded, not because target is ever zero today, but
                     // because a badge whose target became zero would paint NaN
@@ -134,7 +129,7 @@ class _Row extends StatelessWidget {
                         ? 0
                         : (badge.progress / badge.target).clamp(0.0, 1.0),
                     minHeight: 5,
-                    backgroundColor: AppColors.background,
+                    backgroundColor: AppColors.border,
                     valueColor: const AlwaysStoppedAnimation(AppColors.primary),
                   ),
                 ),
@@ -151,7 +146,7 @@ class _Row extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.ink.withValues(alpha: 0.45),
+              color: AppColors.muted,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

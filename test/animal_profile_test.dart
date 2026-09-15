@@ -153,32 +153,35 @@ void main() {
     await db.close();
   });
 
-  test('first spotted is the earliest sighting and names its observer', () async {
-    final db = await _db();
-    await _addAnimal(db, 'test-a');
-    await _addUser(db, 'u-a', 'Arun');
-    await _addUser(db, 'u-p', 'Priya');
-    await _addSighting(
-      db,
-      id: 's2',
-      animalId: 'test-a',
-      userId: 'u-p',
-      at: DateTime(2026, 8, 25),
-    );
-    await _addSighting(
-      db,
-      id: 's1',
-      animalId: 'test-a',
-      userId: 'u-a',
-      at: DateTime(2026, 8, 23),
-    );
+  test(
+    'first spotted is the earliest sighting and names its observer',
+    () async {
+      final db = await _db();
+      await _addAnimal(db, 'test-a');
+      await _addUser(db, 'u-a', 'Arun');
+      await _addUser(db, 'u-p', 'Priya');
+      await _addSighting(
+        db,
+        id: 's2',
+        animalId: 'test-a',
+        userId: 'u-p',
+        at: DateTime(2026, 8, 25),
+      );
+      await _addSighting(
+        db,
+        id: 's1',
+        animalId: 'test-a',
+        userId: 'u-a',
+        at: DateTime(2026, 8, 23),
+      );
 
-    final profile = await DriftAnimalRepository(db).profile('test-a');
-    expect(profile!.firstSpotted, DateTime(2026, 8, 23));
-    expect(profile.firstDiscoverer, 'Arun');
+      final profile = await DriftAnimalRepository(db).profile('test-a');
+      expect(profile!.firstSpotted, DateTime(2026, 8, 23));
+      expect(profile.firstDiscoverer, 'Arun');
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 
   test('observations are counted per state', () async {
     final db = await _db();
@@ -255,48 +258,55 @@ void main() {
     await db.close();
   });
 
-  test('the map count is the number of sighting rows, not the stored column', () async {
-    // The bug this phase exists to kill: the seed wrote a count of 1-6 per
-    // animal and never wrote a sighting, so the map claimed a history that
-    // did not exist.
-    //
-    // Deliberately checked against raw rows rather than against `profile()`.
-    // Comparing two derived numbers would pass no matter what either one did;
-    // this fails the moment anything goes back to reading the column.
-    final db = await _db();
-    await _addAnimal(db, 'test-a');
-    await _addSighting(
-      db,
-      id: 's1',
-      animalId: 'test-a',
-      userId: 'u1',
-      at: DateTime(2026, 8, 23),
-    );
-    final repo = DriftAnimalRepository(db);
-
-    final rows = <String, int>{};
-    for (final s in await db.select(db.sightings).get()) {
-      rows[s.animalId] = (rows[s.animalId] ?? 0) + 1;
-    }
-
-    final animals = await repo.nearby(
-      centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
-      radiusMetres: 50000,
-    );
-    expect(animals, isNotEmpty, reason: 'the seed puts animals in this radius');
-
-    for (final animal in animals) {
-      expect(
-        animal.sightingCount,
-        rows[animal.id] ?? 0,
-        reason:
-            '${animal.id} reports ${animal.sightingCount} sightings but the '
-            'sightings table holds ${rows[animal.id] ?? 0}',
+  test(
+    'the map count is the number of sighting rows, not the stored column',
+    () async {
+      // The bug this phase exists to kill: the seed wrote a count of 1-6 per
+      // animal and never wrote a sighting, so the map claimed a history that
+      // did not exist.
+      //
+      // Deliberately checked against raw rows rather than against `profile()`.
+      // Comparing two derived numbers would pass no matter what either one did;
+      // this fails the moment anything goes back to reading the column.
+      final db = await _db();
+      await _addAnimal(db, 'test-a');
+      await _addSighting(
+        db,
+        id: 's1',
+        animalId: 'test-a',
+        userId: 'u1',
+        at: DateTime(2026, 8, 23),
       );
-    }
+      final repo = DriftAnimalRepository(db);
 
-    await db.close();
-  });
+      final rows = <String, int>{};
+      for (final s in await db.select(db.sightings).get()) {
+        rows[s.animalId] = (rows[s.animalId] ?? 0) + 1;
+      }
+
+      final animals = await repo.nearby(
+        centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        radiusMetres: 50000,
+      );
+      expect(
+        animals,
+        isNotEmpty,
+        reason: 'the seed puts animals in this radius',
+      );
+
+      for (final animal in animals) {
+        expect(
+          animal.sightingCount,
+          rows[animal.id] ?? 0,
+          reason:
+              '${animal.id} reports ${animal.sightingCount} sightings but the '
+              'sightings table holds ${rows[animal.id] ?? 0}',
+        );
+      }
+
+      await db.close();
+    },
+  );
 
   test('byId reports the same count as the map does', () async {
     // Two read paths, one number. They were allowed to disagree before,

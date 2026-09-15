@@ -24,10 +24,7 @@ class JourneyTimeline extends StatelessWidget {
     if (journey.isEmpty) {
       return Text(
         'No sightings yet. Be the first to spot $animalName.',
-        style: TextStyle(
-          fontSize: 13,
-          color: AppColors.ink.withValues(alpha: 0.55),
-        ),
+        style: TextStyle(fontSize: 13, color: AppColors.muted),
       );
     }
 
@@ -87,7 +84,7 @@ class JourneyTimeline extends StatelessWidget {
                           journey[i].sighting.health.label,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.ink.withValues(alpha: 0.55),
+                            color: AppColors.muted,
                           ),
                         ),
                       ],

@@ -11,6 +11,7 @@ import 'collection_providers.dart';
 import 'widgets/badge_wall.dart';
 import 'widgets/collection_stats.dart';
 import 'widgets/species_shelf.dart';
+import '../../shared/widgets/motion.dart';
 
 /// Your field guide — PRD §18.
 ///
@@ -33,7 +34,7 @@ class DiscoveriesScreen extends ConsumerWidget {
     // handled here rather than inside the provider.
     if (viewing == null) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
         body: SafeArea(child: _Message('Sign in to start your field guide.')),
       );
     }
@@ -43,15 +44,15 @@ class DiscoveriesScreen extends ConsumerWidget {
     final badges = ref.watch(badgesProvider(viewing));
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       // A friend's guide is pushed, so it needs a way back and a name. Your
       // own is a tab, and a tab with a back button is a bug.
       appBar: isMine
           ? null
           : AppBar(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.bg,
               elevation: 0,
-              foregroundColor: AppColors.ink,
+              foregroundColor: AppColors.text,
               title: Text(_friendName(ref, viewing) ?? 'Field guide'),
             ),
       body: SafeArea(
@@ -126,7 +127,7 @@ class _Guide extends StatelessWidget {
               fontWeight: FontWeight.w800,
               fontSize: 13,
               letterSpacing: 1.2,
-              color: AppColors.ink,
+              color: AppColors.text,
             ),
           ),
         ),
@@ -140,8 +141,15 @@ class _Guide extends StatelessWidget {
         if (summary.isEmpty)
           _EmptyGuide(isMine: isMine)
         else
-          for (final shelf in summary.shelves)
-            SpeciesShelf(shelf: shelf, species: species),
+          // Staggered, so the guide deals itself out rather than appearing
+          // whole. The shelves are the content of the screen; everything
+          // above them is a header.
+          StaggeredList(
+            children: [
+              for (final shelf in summary.shelves)
+                SpeciesShelf(shelf: shelf, species: species),
+            ],
+          ),
         // Your badges live on Profile since Phase 7; a friend's live here,
         // because Profile can only ever show your own. Removing the wall from
         // both places would delete the only way to see a friend's.
@@ -196,7 +204,7 @@ class _EmptyGuide extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.5,
               height: 1.45,
-              color: AppColors.ink.withValues(alpha: 0.55),
+              color: AppColors.muted,
             ),
           ),
         ],

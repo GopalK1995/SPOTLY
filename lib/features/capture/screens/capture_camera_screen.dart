@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/camera/spotly_camera_view.dart';
 import '../../../shared/widgets/animal_photo.dart';
 import '../capture_providers.dart';
+import '../../../shared/widgets/spotly_button.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Screen 1 of 3: viewfinder, then the frozen shot with Retake / Use.
 ///
@@ -34,9 +36,12 @@ class _CaptureCameraScreenState extends ConsumerState<CaptureCameraScreen> {
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Keep'),
             ),
-            FilledButton(
+            TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
+              child: const Text(
+                'Discard',
+                style: TextStyle(color: AppColors.injured),
+              ),
             ),
           ],
         ),
@@ -109,14 +114,15 @@ class _CaptureCameraScreenState extends ConsumerState<CaptureCameraScreen> {
                             style: TextStyle(color: Colors.white),
                           ),
                         ),
-                        FilledButton(
+                        SpotlyButton(
+                          label: 'Use this photo',
+                          expand: false,
                           onPressed: () {
                             ref
                                 .read(captureDraftProvider.notifier)
                                 .photoTaken(shot);
                             context.push('/capture/details');
                           },
-                          child: const Text('Use this photo'),
                         ),
                       ],
                     ),

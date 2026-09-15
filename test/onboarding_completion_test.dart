@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/features/notifications/notification_providers.dart';
 import 'package:spotly/core/maps/openfreemap_tile_provider.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/main.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
 
+import 'fakes/fake_notification_prefs.dart';
+import 'fakes/fake_notification_service.dart';
 import 'fakes/fake_animal_repository.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_location_service.dart';
@@ -28,6 +31,10 @@ final _alice = SpotlyUser(
 
 Widget _app(FakeOnboardingState flag) => ProviderScope(
   overrides: [
+    // The app shell hosts the badge celebration (Phase 9), which reads
+    // the milestone watcher, and that needs both notification providers.
+    notificationServiceProvider.overrideWithValue(FakeNotificationService()),
+    notificationPrefsProvider.overrideWithValue(FakeNotificationPrefs()),
     animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
     locationServiceProvider.overrideWithValue(
       FakeLocationService(granted: true),

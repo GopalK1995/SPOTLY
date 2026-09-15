@@ -46,7 +46,7 @@ class AnimalMarker extends StatelessWidget {
             border: Border.all(color: ringColor, width: ringWidth),
             boxShadow: [
               BoxShadow(
-                color: AppColors.ink.withValues(alpha: 0.30),
+                color: AppColors.shadow.withValues(alpha: 0.30),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),

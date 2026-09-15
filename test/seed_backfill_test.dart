@@ -76,7 +76,8 @@ void main() {
       expect(
         p.firstDiscoverer,
         isNot('Krishna'),
-        reason: 'Phase 5: seeded discoveries belong to seeded discoverers, '
+        reason:
+            'Phase 5: seeded discoveries belong to seeded discoverers, '
             'not to whoever signs in first',
       );
     }
@@ -84,25 +85,32 @@ void main() {
     await db.close();
   });
 
-  test('sightings by invented discoverers resolve without the handover', () async {
-    // Separated from the test above so the two failure modes stay
-    // distinguishable: a missing seed user row is a seed bug, an unnamed
-    // discovery is a handover bug.
-    final db = await _seeded();
-    final repo = DriftAnimalRepository(db);
+  test(
+    'sightings by invented discoverers resolve without the handover',
+    () async {
+      // Separated from the test above so the two failure modes stay
+      // distinguishable: a missing seed user row is a seed bug, an unnamed
+      // discovery is a handover bug.
+      final db = await _seeded();
+      final repo = DriftAnimalRepository(db);
 
-    var checked = 0;
-    for (final a in await repo.nearby(centre: _centre, radiusMetres: 50000)) {
-      for (final entry in (await repo.profile(a.id))!.journey) {
-        if (!entry.sighting.userId.startsWith('seed-u-')) continue;
-        checked++;
-        expect(entry.observerName, isNot('Someone'));
+      var checked = 0;
+      for (final a in await repo.nearby(centre: _centre, radiusMetres: 50000)) {
+        for (final entry in (await repo.profile(a.id))!.journey) {
+          if (!entry.sighting.userId.startsWith('seed-u-')) continue;
+          checked++;
+          expect(entry.observerName, isNot('Someone'));
+        }
       }
-    }
-    expect(checked, greaterThan(0), reason: 'no invented discoverer to check');
+      expect(
+        checked,
+        greaterThan(0),
+        reason: 'no invented discoverer to check',
+      );
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 
   test('every backfilled row is identifiable as seed data', () async {
     // Phase 8 must never upload invented people to Supabase. The id prefix is
@@ -117,9 +125,9 @@ void main() {
       reason: 'an unmarked sighting is one Phase 8 would sync as real',
     );
 
-    final seedUsers = (await db.select(
-      db.users,
-    ).get()).where((u) => u.id.startsWith('seed-'));
+    final seedUsers = (await db.select(db.users).get()).where(
+      (u) => u.id.startsWith('seed-'),
+    );
     expect(seedUsers.length, greaterThanOrEqualTo(4));
 
     await db.close();
@@ -185,7 +193,11 @@ void main() {
         reason: '${a.id} has sightings sharing a timestamp',
       );
     }
-    expect(checked, greaterThan(0), reason: 'no multi-sighting animal to check');
+    expect(
+      checked,
+      greaterThan(0),
+      reason: 'no multi-sighting animal to check',
+    );
 
     await db.close();
   });

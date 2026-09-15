@@ -21,16 +21,19 @@ void main() {
     await db.close();
   });
 
-  test('the total species count comes from the catalogue, not my finds', () async {
-    // "4 of 18" -- the denominator is every species that exists.
-    final db = await seededDbWithMe();
-    final s = await DriftCollectionRepository(db).summary(me);
+  test(
+    'the total species count comes from the catalogue, not my finds',
+    () async {
+      // "4 of 18" -- the denominator is every species that exists.
+      final db = await seededDbWithMe();
+      final s = await DriftCollectionRepository(db).summary(me);
 
-    expect(s.speciesCollected, 0);
-    expect(s.speciesTotal, 18);
+      expect(s.speciesCollected, 0);
+      expect(s.speciesTotal, 18);
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 
   test('discoveries land on the shelf their species names', () async {
     final db = await seededDbWithMe();
@@ -122,20 +125,23 @@ void main() {
     await db.close();
   });
 
-  test('a species with no shelf falls back to Other, not off the screen', () async {
-    // A migrated database that has not re-seeded has null groupName.
-    final db = await seededDbWithMe();
-    await (db.update(db.speciesTable)..where((s) => s.id.equals('s1'))).write(
-      const SpeciesTableCompanion(groupName: Value(null)),
-    );
-    await discover(db, id: 'a-1', speciesId: 's1');
+  test(
+    'a species with no shelf falls back to Other, not off the screen',
+    () async {
+      // A migrated database that has not re-seeded has null groupName.
+      final db = await seededDbWithMe();
+      await (db.update(db.speciesTable)..where((s) => s.id.equals('s1'))).write(
+        const SpeciesTableCompanion(groupName: Value(null)),
+      );
+      await discover(db, id: 'a-1', speciesId: 's1');
 
-    final s = await DriftCollectionRepository(db).summary(me);
-    expect(s.discovered, 1);
-    expect(s.shelves.single.name, 'Other');
+      final s = await DriftCollectionRepository(db).summary(me);
+      expect(s.discovered, 1);
+      expect(s.shelves.single.name, 'Other');
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 
   test('shelves are ordered, so the screen does not reshuffle', () async {
     final db = await seededDbWithMe();
@@ -150,11 +156,10 @@ void main() {
       first.shelves.map((s) => s.name).toList(),
       second.shelves.map((s) => s.name).toList(),
     );
-    expect(
-      first.shelves.map((s) => s.name).toList(),
-      ['Dog', 'Bird'],
-      reason: 'the fixed order, not insertion order',
-    );
+    expect(first.shelves.map((s) => s.name).toList(), [
+      'Dog',
+      'Bird',
+    ], reason: 'the fixed order, not insertion order');
 
     await db.close();
   });

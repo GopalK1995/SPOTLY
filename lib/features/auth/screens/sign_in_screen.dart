@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth_providers.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// The sign-in wall. One provider, no skip: every discovery needs an owner,
 /// so there is no anonymous path to defend later.
@@ -46,16 +47,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       icon: Icons.account_circle,
       title: 'Claim your discoveries',
       body: 'Sign in so the animals you find stay yours — on every device.',
-      action: FilledButton.icon(
+      action: SpotlyButton(
+        label: 'Continue with Google',
+        icon: Icons.login,
+        loading: _busy,
         onPressed: _busy ? null : _signIn,
-        icon: _busy
-            ? const SizedBox(
-                height: 18,
-                width: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.login),
-        label: const Text('Continue with Google'),
       ),
       secondary: _error == null
           ? null

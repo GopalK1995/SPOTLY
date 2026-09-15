@@ -21,6 +21,7 @@ import '../features/profile/profile_screen.dart';
 import 'go_router_refresh_stream.dart';
 import '../features/profile/privacy_screen.dart';
 import '../features/notifications/notification_settings_screen.dart';
+import '../features/discoveries/widgets/badge_celebration_host.dart';
 
 /// Root navigator key, kept outside the router so it survives rebuilds.
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -191,7 +192,10 @@ class _AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      // Wrapped at the shell, not on one tab: a badge unlocks from whatever
+      // you were doing -- confirming a sighting on the map, opening your
+      // guide -- and the celebration should meet you where you are.
+      body: BadgeCelebrationHost(child: navigationShell),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -199,13 +203,11 @@ class _AppShell extends StatelessWidget {
             topLeft: Radius.circular(28),
             topRight: Radius.circular(28),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.ink.withValues(alpha: 0.10),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
+          // A hairline, not a shadow. A 10%-black blur was doing real work
+          // over a light page; on #0F1613 it paints nothing at all, and the
+          // bar floated with no edge. Separation on a dark ground comes from
+          // a border.
+          border: const Border(top: BorderSide(color: AppColors.border)),
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.only(
@@ -223,7 +225,7 @@ class _AppShell extends StatelessWidget {
                 (states) => IconThemeData(
                   color: states.contains(WidgetState.selected)
                       ? AppColors.primary
-                      : AppColors.ink.withValues(alpha: 0.45),
+                      : AppColors.muted,
                 ),
               ),
               labelTextStyle: WidgetStateProperty.resolveWith(
@@ -234,7 +236,7 @@ class _AppShell extends StatelessWidget {
                       : FontWeight.w600,
                   color: states.contains(WidgetState.selected)
                       ? AppColors.primary
-                      : AppColors.ink.withValues(alpha: 0.45),
+                      : AppColors.muted,
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/motion.dart';
 
 /// The three figures at the top of the field guide.
 ///
@@ -30,17 +31,17 @@ class CollectionStats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: '$discovered', label: 'Discovered'),
+            child: _Stat(value: discovered, label: 'Discovered'),
           ),
           Expanded(
             child: _Stat(
-              value: '$speciesCollected',
+              value: speciesCollected,
               label: 'Species',
               sub: 'of $speciesTotal',
             ),
           ),
           Expanded(
-            child: _Stat(value: '$areas', label: 'Areas'),
+            child: _Stat(value: areas, label: 'Areas'),
           ),
         ],
       ),
@@ -49,7 +50,7 @@ class CollectionStats extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  final String value;
+  final int value;
   final String label;
   final String? sub;
 
@@ -58,31 +59,24 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Text(
-        value,
+      // Counts up on entry. Tabular figures matter more here than anywhere
+      // else in the app: without them the row physically jitters as the
+      // number climbs through digits of different widths.
+      CountUp(
+        value: value,
         style: const TextStyle(
           fontWeight: FontWeight.w800,
           fontSize: 26,
-          // Tabular figures so the row does not jitter as counts change width.
+          color: AppColors.text,
           fontFeatures: [FontFeature.tabularFigures()],
         ),
       ),
       const SizedBox(height: 4),
-      Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.5,
-          color: AppColors.ink.withValues(alpha: 0.55),
-        ),
-      ),
+      Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
       if (sub != null)
-        Text(
-          sub!,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.ink.withValues(alpha: 0.4),
-          ),
-        ),
+        // 12, not 11: the style lock puts the floor at 12 and this was the
+        // last thing under it.
+        Text(sub!, style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ],
   );
 }

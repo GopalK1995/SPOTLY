@@ -7,6 +7,7 @@ import '../../../shared/models/health_observation.dart';
 import '../../../shared/widgets/animal_photo.dart';
 import '../../explore/explore_providers.dart';
 import '../capture_providers.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Screen 2 of 3: species, name, characteristics, observation.
 ///
@@ -24,10 +25,10 @@ class CaptureDetailsScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('About this spot'),
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -87,9 +88,7 @@ class CaptureDetailsScreen extends ConsumerWidget {
           ),
           Text(
             'Optional — brown coat, bent left ear, blue collar',
-            style: text.bodySmall?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.55),
-            ),
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -124,17 +123,17 @@ class CaptureDetailsScreen extends ConsumerWidget {
           Text(
             HealthObservation.disclaimer,
             style: text.bodySmall?.copyWith(
-              color: AppColors.ink.withValues(alpha: 0.55),
+              color: AppColors.muted,
               fontStyle: FontStyle.italic,
             ),
           ),
           const SizedBox(height: 28),
 
-          FilledButton(
+          SpotlyButton(
+            label: 'Continue',
             onPressed: draft.isComplete
                 ? () => context.push('/capture/confirm')
                 : null,
-            child: const Text('Continue'),
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import '../../../shared/utils/approximate_location.dart';
 import '../../auth/auth_providers.dart';
 import '../../explore/explore_providers.dart';
 import '../capture_providers.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Screen 3 of 3: confirm the approximate location and publish.
 class CaptureConfirmScreen extends ConsumerStatefulWidget {
@@ -52,7 +53,9 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
       // (§22). `describe` is contracted never to throw and is internally
       // bounded, so the worst case here is a null after five seconds -- the
       // discovery saves either way.
-      final place = await ref.read(placeNameServiceProvider).describe(published);
+      final place = await ref
+          .read(placeNameServiceProvider)
+          .describe(published);
 
       final photoPath = await ref
           .read(photoStoreProvider)
@@ -108,10 +111,10 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('Where you found it'),
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.bg,
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
@@ -135,9 +138,7 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
               '${approximateOffsetMetres.round()} metres from where you '
               'actually are, so your exact location is never shared.',
               textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.65),
-              ),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const Spacer(),
             if (_error != null) ...[
@@ -148,15 +149,10 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            FilledButton(
+            SpotlyButton(
+              label: 'Publish',
+              loading: _publishing,
               onPressed: _publishing ? null : _publish,
-              child: _publishing
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Publish'),
             ),
           ],
         ),

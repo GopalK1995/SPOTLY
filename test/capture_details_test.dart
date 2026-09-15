@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/shared/widgets/spotly_button.dart';
 import 'package:spotly/features/capture/capture_draft.dart';
 import 'package:spotly/features/capture/capture_providers.dart';
 import 'package:spotly/features/capture/screens/capture_details_screen.dart';
@@ -57,8 +58,8 @@ void _useTallSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-FilledButton _continueButton(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'));
+SpotlyButton _continueButton(WidgetTester tester) =>
+    tester.widget<SpotlyButton>(find.widgetWithText(SpotlyButton, 'Continue'));
 
 void main() {
   testWidgets('the §14 disclaimer is on screen with the observation picker', (

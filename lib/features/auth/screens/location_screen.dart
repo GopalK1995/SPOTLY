@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../explore/explore_providers.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Explains why Spotly wants location before triggering the OS prompt.
 ///
@@ -38,10 +39,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
       body:
           'Spotly uses your location to show animals spotted nearby and to '
           'place your own discoveries on the map.',
-      action: FilledButton(
-        onPressed: _request,
-        child: const Text('Enable location'),
-      ),
+      action: SpotlyButton(label: 'Enable location', onPressed: _request),
       secondary: _denied
           ? Column(
               children: [

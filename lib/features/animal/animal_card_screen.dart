@@ -11,6 +11,7 @@ import 'widgets/confirm_sighting_sheet.dart';
 import 'widgets/journey_timeline.dart';
 import 'widgets/observation_bars.dart';
 import 'widgets/specimen_card.dart';
+import '../../shared/widgets/spotly_button.dart';
 
 const _months = [
   'Jan',
@@ -49,7 +50,7 @@ class AnimalCardScreen extends ConsumerWidget {
     // "COMMUNITY OBSERVATIONS" as soon as the card was scrolled. The button
     // now sits inside the header and scrolls away with it.
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.bg,
       body: profile.when(
         loading: () => const _Message(null),
         error: (_, _) => const _Message('Could not load this animal.'),
@@ -164,19 +165,16 @@ class _Card extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              // The sheet is a ConsumerStatefulWidget and reads providers
-              // itself, so this card stays stateless and needs no ref.
-              onPressed: () => showConfirmSightingSheet(
-                context,
-                profile.animal.id,
-                profile.animal.name,
-                profile.animal.approxLocation,
-              ),
-              icon: const Icon(Icons.visibility_outlined),
-              label: Text('I found ${profile.animal.name}'),
+          child: SpotlyButton(
+            icon: Icons.visibility_outlined,
+            label: 'I found ${profile.animal.name}',
+            // The sheet is a ConsumerStatefulWidget and reads providers
+            // itself, so this card stays stateless and needs no ref.
+            onPressed: () => showConfirmSightingSheet(
+              context,
+              profile.animal.id,
+              profile.animal.name,
+              profile.animal.approxLocation,
             ),
           ),
         ),
@@ -210,7 +208,7 @@ class _Section extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 letterSpacing: 1.1,
-                color: AppColors.ink,
+                color: AppColors.text,
               ),
             ),
             const SizedBox(height: 14),
@@ -241,13 +239,7 @@ class _Stat extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          color: AppColors.ink.withValues(alpha: 0.55),
-        ),
-      ),
+      Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted)),
     ],
   );
 }

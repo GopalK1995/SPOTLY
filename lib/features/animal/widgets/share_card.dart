@@ -115,43 +115,31 @@ class ShareCard extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 44,
                 letterSpacing: 1,
-                color: AppColors.ink,
+                color: AppColors.text,
               ),
             ),
             const SizedBox(height: 14),
             if (discoverer != null)
               Text(
                 'Discovered by $discoverer',
-                style: TextStyle(
-                  fontSize: 20,
-                  color: AppColors.ink.withValues(alpha: 0.7),
-                ),
+                style: TextStyle(fontSize: 20, color: AppColors.muted),
               ),
             if (place != null && place.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 '📍 $place',
-                style: TextStyle(
-                  fontSize: 20,
-                  color: AppColors.ink.withValues(alpha: 0.7),
-                ),
+                style: TextStyle(fontSize: 20, color: AppColors.muted),
               ),
             ],
             const SizedBox(height: 6),
             Text(
               '$n ${n == 1 ? 'sighting' : 'sightings'}',
-              style: TextStyle(
-                fontSize: 20,
-                color: AppColors.ink.withValues(alpha: 0.7),
-              ),
+              style: TextStyle(fontSize: 20, color: AppColors.muted),
             ),
             const Spacer(),
             Text(
               'Discover life around you.',
-              style: TextStyle(
-                fontSize: 18,
-                color: AppColors.ink.withValues(alpha: 0.5),
-              ),
+              style: TextStyle(fontSize: 18, color: AppColors.muted),
             ),
           ],
         ),

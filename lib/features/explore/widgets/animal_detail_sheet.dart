@@ -6,6 +6,7 @@ import '../../../shared/models/animal.dart';
 import '../../../shared/models/rarity_tier.dart';
 import '../../../shared/models/species.dart';
 import '../../../shared/widgets/animal_photo.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Opens [AnimalDetailSheet] as a draggable modal.
 ///
@@ -83,7 +84,7 @@ class AnimalDetailSheet extends StatelessWidget {
               width: 44,
               height: 5,
               decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.18),
+                color: AppColors.border,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -126,9 +127,7 @@ class AnimalDetailSheet extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       species?.name ?? 'Species unknown',
-                      style: text.bodyMedium?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.6),
-                      ),
+                      style: text.bodyMedium?.copyWith(color: AppColors.muted),
                     ),
                     if (tier != null) ...[
                       const SizedBox(height: 8),
@@ -159,18 +158,14 @@ class AnimalDetailSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          // Filled, not tonal. `FilledButton.tonal` draws `secondaryContainer`,
-          // which on a dark scheme resolves to a muted green barely separable
-          // from the sheet behind it -- the screen's only call to action, and
-          // on the emulator it read as a disabled control.
-          FilledButton(
+          SpotlyButton(
+            label: 'View profile',
             onPressed: () {
               // Pop the sheet first: leaving it on the stack means returning
               // from the card lands on a sheet showing stale counts.
               Navigator.of(context).pop();
               GoRouter.of(context).push('/animal/${animal.id}');
             },
-            child: const Text('View profile'),
           ),
         ],
       ),
@@ -233,13 +228,7 @@ class _Stat extends StatelessWidget {
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: AppColors.ink.withValues(alpha: 0.55),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
       ],
     );
   }

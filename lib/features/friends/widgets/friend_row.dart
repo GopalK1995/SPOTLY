@@ -61,10 +61,7 @@ class FriendRow extends StatelessWidget {
             if (onAdd != null)
               TextButton(onPressed: onAdd, child: const Text('Add'))
             else if (onTap != null)
-              Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.ink.withValues(alpha: 0.35),
-              ),
+              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ],
         ),
       ),
