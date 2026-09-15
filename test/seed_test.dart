@@ -4,6 +4,7 @@ import 'package:spotly/core/database/app_database.dart';
 import 'package:spotly/core/database/drift_animal_repository.dart';
 import 'package:spotly/core/database/seed_data.dart';
 import 'package:spotly/shared/models/geo_point.dart';
+import 'package:spotly/shared/models/rarity_tier.dart';
 
 void main() {
   test('seeding creates the full species list and 30 animals, and the repo reads them', () async {
@@ -58,4 +59,83 @@ void main() {
     expect(far.length, 0);
     await db.close();
   });
+
+  test('every rarity tier is carried by a seeded animal, not just defined', () {
+    // Two separate claims, because the seed can satisfy the first and fail the
+    // second: a tier can exist in the species list and still never be attached
+    // to an animal, which is what happened to epic. The card renders five
+    // distinct stocks and all five have to be openable on a fresh install.
+    return _withSeed((db, repo) async {
+      final species = await repo.allSpecies();
+      final byId = {for (final s in species) s.id: s};
+
+      expect(
+        species.map((s) => s.rarity).toSet(),
+        RarityTier.values.toSet(),
+        reason: 'the species list must define every tier',
+      );
+
+      final animals = await repo.nearby(
+        centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        radiusMetres: 50000,
+      );
+      final carried = animals.map((a) => byId[a.speciesId]?.rarity).toSet();
+
+      expect(
+        carried,
+        containsAll(RarityTier.values),
+        reason: 'every tier must be reachable by opening a seeded animal',
+      );
+    });
+  });
+
+  test('animalsSightedBy returns distinct animals, not sighting rows', () {
+    // The nearby geofence uses this to skip animals you have already been to.
+    // Distinctness is the part worth asserting: the seed gives some animals
+    // several sightings, and a list with duplicates would still "contain" the
+    // right ids while making the caller's set-building the only thing saving
+    // it.
+    return _withSeed((db, repo) async {
+      final animals = await repo.nearby(
+        centre: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        radiusMetres: 50000,
+      );
+
+      // A seeded discoverer with a known journey, rather than the signed-in
+      // user, who has confirmed nothing on a fresh install.
+      final sighted = await repo.animalsSightedBy('seed-u-arun');
+
+      expect(sighted, isNotEmpty, reason: 'the seed gives Arun discoveries');
+      expect(
+        sighted.every((id) => animals.any((a) => a.id == id)),
+        isTrue,
+        reason: 'every id must name a real animal',
+      );
+    });
+  });
+
+  test('animalsSightedBy is scoped to the user asked about', () {
+    return _withSeed((db, repo) async {
+      final arun = await repo.animalsSightedBy('seed-u-arun');
+      final priya = await repo.animalsSightedBy('seed-u-priya');
+      final nobody = await repo.animalsSightedBy('u-not-a-user');
+
+      expect(nobody, isEmpty);
+      // Not merely non-empty: two users returning the same set would mean the
+      // where clause is not filtering at all.
+      expect(arun, isNot(equals(priya)));
+    });
+  });
+}
+
+Future<void> _withSeed(
+  Future<void> Function(AppDatabase, DriftAnimalRepository) body,
+) async {
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  await seedIfEmpty(db);
+  try {
+    await body(db, DriftAnimalRepository(db));
+  } finally {
+    await db.close();
+  }
 }

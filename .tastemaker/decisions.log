@@ -1,0 +1,34 @@
+2026-09-06  kept      surface=animal-card  axis=structure
+  The animal card becomes a collectible: photo as the card face, name in a badge breaking
+  the edge, tier as the card stock. Replaces a 148px circular avatar above a settings list.
+  User: "yeah" on comp 3.
+
+2026-09-06  rejected  surface=profile  axis=organising-idea
+  A 17 slot species index on Profile. User: "species based on discovery only" — it belongs
+  on Discoveries, where the field guide already lives.
+
+2026-09-06  rejected  surface=profile  axis=organising-idea
+  Profile as a collector card with the user as the specimen. User clarified the card idea
+  was always about the animals they photographed and named, not about themselves.
+
+2026-09-06  kept      surface=discoveries  axis=structure
+  Discoveries becomes a deck of cards, stacked with tier colour on the peeking edges.
+  Replaces a horizontal row of 68px circles.
+
+2026-09-06  kept      surface=global  axis=ground
+  Spotly goes dark. User: "yeah go for ot" to the direct question. Resolves an axis the
+  personal profile lists as open, for this project only. Not promoted.
+
+2026-09-06  kept      surface=global  axis=motion
+  Motion was parked in the personal profile on 2 Sep with "motion we will work later".
+  The user raised it directly on 6 Sep by asking for animation, which unparks it.
+  Resolved from pending after running on the emulator. Amended in the process: the card
+  sweep plays on entry and on tap rather than looping every 6s. An always-on loop never
+  lets the frame pipeline rest, which costs battery in a field app and hangs every
+  pumpAndSettle. Scoped to this project; not promoted to the personal profile.
+
+2026-09-06  kept      surface=global  axis=verification
+  Contrast is asserted in test/theme_test.dart, not just recorded in the style lock.
+  Caught three failures the eye passed, all in the two tiers (rare, epic) whose hues
+  happen to be dark; the other three tiers clear AA unaided, which is what made the
+  failure look like a non-issue.

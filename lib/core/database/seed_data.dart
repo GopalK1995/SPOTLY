@@ -29,6 +29,10 @@ const _species = [
   ('s15', 'Rose-ringed Parakeet', 'Bird', 'uncommon', 'parakeet', 'Bird'),
   ('s16', 'Blue Tiger Butterfly', 'Insect', 'uncommon', 'butterfly', 'Insect'),
   ('s17', 'Other', 'Other', 'common', 'paw', 'Other'),
+  // The only epic in the list. Before it there was none at all: RarityTier.epic
+  // was defined, coloured and contrast-checked, but no species could ever carry
+  // it, so that card stock existed only in the palette.
+  ('s18', 'Small Indian Civet', 'Mammal', 'epic', 'civet', 'Other'),
 ];
 
 const _names = [
@@ -96,20 +100,65 @@ const _seedPlaces = [
 /// criteria mini-language would be inventing a feature the PRD has not asked
 /// for.
 const _badges = [
-  ('b-first-spot', 'First Spot', 'Your first discovery.', 'star',
-      'discoveries>=1'),
-  ('b-collector', 'Collector', '25 discoveries.', 'collection',
-      'discoveries>=25'),
-  ('b-bird-watcher', 'Bird Watcher', '10 birds discovered.', 'bird',
-      'group:Bird>=10'),
-  ('b-rare-find', 'Rare Find', 'A rare species discovered.', 'sparkle',
-      'rarity:rare>=1'),
-  ('b-explorer', 'Explorer', 'Discoveries in 5 different areas.', 'map',
-      'areas>=5'),
-  ('b-community-helper', 'Community Helper', '25 sightings confirmed.',
-      'hands', 'confirmations>=25'),
-  ('b-friend-finder', 'Friend Finder', '10 friend discoveries confirmed.',
-      'people', 'friends>=10'),
+  (
+    'b-first-spot',
+    'First Spot',
+    'Your first discovery.',
+    'star',
+    'discoveries>=1',
+  ),
+  (
+    'b-collector',
+    'Collector',
+    '25 discoveries.',
+    'collection',
+    'discoveries>=25',
+  ),
+  (
+    'b-bird-watcher',
+    'Bird Watcher',
+    '10 birds discovered.',
+    'bird',
+    'group:Bird>=10',
+  ),
+  (
+    'b-rare-find',
+    'Rare Find',
+    'A rare species discovered.',
+    'sparkle',
+    'rarity:rare>=1',
+  ),
+  (
+    'b-explorer',
+    'Explorer',
+    'Discoveries in 5 different areas.',
+    'map',
+    'areas>=5',
+  ),
+  (
+    'b-community-helper',
+    'Community Helper',
+    '25 sightings confirmed.',
+    'hands',
+    'confirmations>=25',
+  ),
+  (
+    'b-friend-finder',
+    'Friend Finder',
+    '10 friend discoveries confirmed.',
+    'people',
+    'friends>=10',
+  ),
+];
+
+/// One species per rarity tier, pinned to the first five seeded animals so
+/// every card stock is reachable on a fresh install.
+const _tierExemplars = [
+  's1', // common      Street Dog
+  's5', // uncommon    Palm Squirrel
+  's7', // rare        Kingfisher
+  's18', // epic       Small Indian Civet
+  's8', // legendary   Slender Loris
 ];
 
 /// Health states drawn for backfilled sightings, weighted toward healthy so
@@ -211,7 +260,23 @@ Future<void> seedIfEmpty(AppDatabase db) async {
 
   await db.batch((b) {
     for (var i = 0; i < 30; i++) {
-      final sp = _species[rnd.nextInt(_species.length)];
+      // The first five animals are pinned, one per tier; the rest are drawn.
+      //
+      // Adding the epic species above is what made that tier reachable at all.
+      // This pinning is the weaker half of the fix and mutation testing says so
+      // outright: unpin it and the tier-coverage test still passes, because
+      // thirty uniform draws over eighteen species happen to cover all five
+      // tiers under this particular RNG seed. That is the point. Coverage of a
+      // five-way visual treatment held by coincidence is coverage that a
+      // nineteenth species silently breaks, since a longer list re-rolls every
+      // draw. Pinning makes it hold by construction instead.
+      //
+      // The draw still runs for every animal so the sequence position is held
+      // and the remaining twenty-five keep their existing species.
+      final drawn = _species[rnd.nextInt(_species.length)];
+      final sp = i < _tierExemplars.length
+          ? _species.firstWhere((s) => s.$1 == _tierExemplars[i])
+          : drawn;
       b.insert(
         db.animals,
         AnimalsCompanion.insert(

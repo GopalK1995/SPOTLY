@@ -1,23 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:spotly/shared/models/rarity_tier.dart';
 
+/// Spotly's palette, dark since 2026-09-06.
+///
+/// Every value here was measured with a contrast matrix, not chosen by eye, and
+/// the legal pairings are recorded in `.tastemaker/style-lock.md`. Two of them
+/// bite in practice:
+///
+/// - **`accent` on `surface` is 4.06, UI-safe only.** Rare purple may carry
+///   large text or an icon on a panel, never body copy.
+/// - **`text` on `primary` is 2.01, decorative.** A green fill always takes
+///   [onPrimary].
+///
+/// The ground is a green-biased near-black rather than a neutral grey: every
+/// card in the reference board sits on a surface darker or more saturated than
+/// itself, and a chosen neutral reads differently from an inherited one.
 abstract final class AppColors {
+  // Ground and structure
+  static const bg = Color(0xFF0F1613);
+  static const surface = Color(0xFF1B2320);
+  static const border = Color(0xFF2C3833);
+
+  // Type
+  static const text = Color(0xFFEAF3EC);
+  static const muted = Color(0xFF93A79C);
+
+  /// Label colour on any [primary] fill. Never [text]: that pairing is 2.01.
+  static const onPrimary = Color(0xFF04220F);
+
+  // Brand
   static const primary = Color(0xFF22C55E);
   static const secondary = Color(0xFF38BDF8);
   static const discovery = Color(0xFFFACC15);
-  static const surface = Color(0xFFFFFFFF);
-  static const background = Color(0xFFF0FDF4);
-  static const ink = Color(0xFF0F1E17);
 
   /// A visible injury (§14), and the error state that carries the same weight.
-  /// Red is the only reading of it, and the four observation states have to be
-  /// distinguishable at a glance in a bar chart.
   static const injured = Color(0xFFEF4444);
 
-  /// "Not sure" (§14) — deliberately grey, so an unknown never reads as a
-  /// verdict.
+  /// "Not sure" (§14). Grey so an unknown never reads as a verdict.
   static const unknown = Color(0xFF94A3B8);
 
+  /// Kept from Phase 0. The ladder is the game mechanic, and on a dark ground
+  /// it finally has something to read against.
   static Color rarity(RarityTier t) => switch (t) {
     RarityTier.common => const Color(0xFF22C55E),
     RarityTier.uncommon => const Color(0xFF38BDF8),
@@ -25,4 +48,27 @@ abstract final class AppColors {
     RarityTier.epic => const Color(0xFFEC4899),
     RarityTier.legendary => const Color(0xFFF59E0B),
   };
+
+  /// A wash of [rarity] for a card face, light enough that [onPrimary]-weight
+  /// ink reads on it.
+  /// The tier colour, lightened enough to be read as text on the dark ground.
+  ///
+  /// The raw tier colour is not always legible there: measured against the
+  /// 15%-tinted chip it fills, `rare` reaches 3.47 and `epic` 3.86, both under
+  /// the 4.5 that 12px label text needs. Green, blue and amber pass unaided,
+  /// which is exactly why this was easy to miss by looking.
+  static Color rarityOnDark(RarityTier t) =>
+      Color.lerp(rarity(t), Colors.white, 0.30)!;
+
+  static Color rarityWash(RarityTier t) =>
+      Color.lerp(rarity(t), Colors.white, 0.82)!;
+
+  /// The ink used on a [rarityWash] face.
+  static Color rarityInk(RarityTier t) =>
+      Color.lerp(rarity(t), Colors.black, 0.72)!;
+
+  // Kept so Phase 0-6 screens compile while they are migrated one at a time.
+  // Both now point at the dark ground rather than the old mint.
+  static const background = bg;
+  static const ink = text;
 }

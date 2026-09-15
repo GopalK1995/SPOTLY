@@ -29,7 +29,9 @@ class CollectionStats extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       child: Row(
         children: [
-          Expanded(child: _Stat(value: '$discovered', label: 'Discovered')),
+          Expanded(
+            child: _Stat(value: '$discovered', label: 'Discovered'),
+          ),
           Expanded(
             child: _Stat(
               value: '$speciesCollected',
@@ -37,7 +39,9 @@ class CollectionStats extends StatelessWidget {
               sub: 'of $speciesTotal',
             ),
           ),
-          Expanded(child: _Stat(value: '$areas', label: 'Areas')),
+          Expanded(
+            child: _Stat(value: '$areas', label: 'Areas'),
+          ),
         ],
       ),
     );

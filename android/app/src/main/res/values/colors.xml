@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppColors.bg. The window behind the app before Flutter draws a frame.
+         Spotly is dark only, so this must NOT follow the OS light/dark setting:
+         on a light-mode phone the default themes flash a white window at every
+         cold start, which is the first thing anyone sees of the app. -->
+    <color name="spotly_bg">#FF0F1613</color>
+</resources>

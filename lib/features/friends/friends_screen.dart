@@ -73,9 +73,8 @@ class FriendsScreen extends ConsumerWidget {
                       FriendRow(
                         user: f.user,
                         // Their field guide — Phase 5's screen, given a user.
-                        onTap: () => GoRouter.of(
-                          context,
-                        ).push('/friends/${f.user.id}'),
+                        onTap: () =>
+                            GoRouter.of(context).push('/friends/${f.user.id}'),
                       ),
                   ],
                 ),

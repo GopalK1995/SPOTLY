@@ -16,6 +16,9 @@ import 'core/database/drift_friend_repository.dart';
 import 'core/database/seed_data.dart';
 import 'core/location/geolocator_location_service.dart';
 import 'core/maps/openfreemap_tile_provider.dart';
+import 'core/notifications/local_notification_service.dart';
+import 'core/notifications/native_geofence_service.dart';
+import 'core/notifications/prefs_notification_prefs.dart';
 import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
 import 'features/animal/share_providers.dart';
@@ -24,6 +27,7 @@ import 'features/capture/capture_providers.dart';
 import 'features/discoveries/collection_providers.dart';
 import 'features/explore/explore_providers.dart';
 import 'features/friends/friend_providers.dart';
+import 'features/notifications/notification_providers.dart';
 import 'navigation/app_router.dart';
 
 Future<void> main() async {
@@ -43,31 +47,53 @@ Future<void> main() async {
   final onboarding = PrefsOnboardingState(prefs);
   final onboardingDone = await onboarding.isComplete();
 
+  // Tapping a notification has to reach the router, and the router lives in a
+  // provider. So the container is built here rather than by `ProviderScope`,
+  // and handed to `UncontrolledProviderScope` below: that is the only way the
+  // plugin callback and the widget tree can share one container.
+  //
+  // `late` is load bearing. The service needs the callback at construction and
+  // the callback needs the container, so one of the two has to be captured
+  // before it is assigned. The closure does not run until a notification is
+  // tapped, by which point the app has been on screen for some time.
+  late final ProviderContainer container;
+  final notifications = LocalNotificationService(
+    onRoute: (route) => container.read(appRouterProvider).go(route),
+  );
+  await notifications.init();
+
+  const fences = NativeGeofenceService();
+  await fences.init();
+
+  container = ProviderContainer(
+    overrides: [
+      animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+      collectionRepositoryProvider.overrideWithValue(
+        DriftCollectionRepository(db),
+      ),
+      friendRepositoryProvider.overrideWithValue(DriftFriendRepository(db)),
+      shareServiceProvider.overrideWithValue(const PlatformShareService()),
+      shareCardRendererProvider.overrideWithValue(renderShareCard),
+      locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
+      tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
+      photoStoreProvider.overrideWithValue(const FilePhotoStore()),
+      placeNameServiceProvider.overrideWithValue(PlatformPlaceNameService()),
+      authRepositoryProvider.overrideWithValue(
+        SupabaseAuthRepository(Supabase.instance.client),
+      ),
+      signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),
+      onboardingStateRepositoryProvider.overrideWithValue(onboarding),
+      initialOnboardingCompleteProvider.overrideWithValue(onboardingDone),
+      notificationServiceProvider.overrideWithValue(notifications),
+      notificationPrefsProvider.overrideWithValue(
+        PrefsNotificationPrefs(prefs),
+      ),
+      geofenceServiceProvider.overrideWithValue(fences),
+    ],
+  );
+
   runApp(
-    ProviderScope(
-      overrides: [
-        animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
-        collectionRepositoryProvider.overrideWithValue(
-          DriftCollectionRepository(db),
-        ),
-        friendRepositoryProvider.overrideWithValue(DriftFriendRepository(db)),
-        shareServiceProvider.overrideWithValue(const PlatformShareService()),
-        shareCardRendererProvider.overrideWithValue(renderShareCard),
-        locationServiceProvider.overrideWithValue(GeolocatorLocationService()),
-        tileProviderProvider.overrideWithValue(const OpenFreeMapTileProvider()),
-        photoStoreProvider.overrideWithValue(const FilePhotoStore()),
-        placeNameServiceProvider.overrideWithValue(
-          PlatformPlaceNameService(),
-        ),
-        authRepositoryProvider.overrideWithValue(
-          SupabaseAuthRepository(Supabase.instance.client),
-        ),
-        signInHandoverProvider.overrideWithValue(FirstSignInHandover(db)),
-        onboardingStateRepositoryProvider.overrideWithValue(onboarding),
-        initialOnboardingCompleteProvider.overrideWithValue(onboardingDone),
-      ],
-      child: const SpotlyApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const SpotlyApp()),
   );
 }
 
@@ -80,7 +106,7 @@ class SpotlyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Spotly',
-      theme: AppTheme.light(),
+      theme: AppTheme.dark(),
       routerConfig: ref.watch(appRouterProvider),
       debugShowCheckedModeBanner: false,
     );

@@ -159,7 +159,11 @@ class AnimalDetailSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          FilledButton.tonal(
+          // Filled, not tonal. `FilledButton.tonal` draws `secondaryContainer`,
+          // which on a dark scheme resolves to a muted green barely separable
+          // from the sheet behind it -- the screen's only call to action, and
+          // on the emulator it read as a disabled control.
+          FilledButton(
             onPressed: () {
               // Pop the sheet first: leaving it on the stack means returning
               // from the card lands on a sheet showing stale counts.
@@ -187,12 +191,14 @@ class _RarityChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(999),
+          // 9, not 999: the style lock allows 9/12/14/22 and nothing fully
+          // round. A pill here was one of four items on the avoid list.
+          borderRadius: BorderRadius.circular(9),
         ),
         child: Text(
           AnimalDetailSheet._tierNames[tier]!,
           style: TextStyle(
-            color: color,
+            color: AppColors.rarityOnDark(tier),
             fontWeight: FontWeight.w700,
             fontSize: 12,
             letterSpacing: 0.3,

@@ -19,6 +19,8 @@ import '../features/explore/explore_screen.dart';
 import '../features/friends/friends_screen.dart';
 import '../features/profile/profile_screen.dart';
 import 'go_router_refresh_stream.dart';
+import '../features/profile/privacy_screen.dart';
+import '../features/notifications/notification_settings_screen.dart';
 
 /// Root navigator key, kept outside the router so it survives rebuilds.
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -106,6 +108,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/animal/:id',
         builder: (_, state) =>
             AnimalCardScreen(animalId: state.pathParameters['id']!),
+      ),
+      // Outside the shell, like the animal card and a friend's guide:
+      // somewhere you go and come back from.
+      GoRoute(
+        path: '/settings/privacy',
+        builder: (_, _) => const PrivacyScreen(),
+      ),
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (_, _) => const NotificationSettingsScreen(),
       ),
       GoRoute(
         path: '/capture/details',

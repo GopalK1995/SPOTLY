@@ -22,12 +22,12 @@ void main() {
   });
 
   test('the total species count comes from the catalogue, not my finds', () async {
-    // "4 of 17" -- the denominator is every species that exists.
+    // "4 of 18" -- the denominator is every species that exists.
     final db = await seededDbWithMe();
     final s = await DriftCollectionRepository(db).summary(me);
 
     expect(s.speciesCollected, 0);
-    expect(s.speciesTotal, 17);
+    expect(s.speciesTotal, 18);
 
     await db.close();
   });
