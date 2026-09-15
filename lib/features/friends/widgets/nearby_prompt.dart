@@ -77,6 +77,11 @@ class NearbyPrompt extends StatelessWidget {
                   SpotlyButton(
                     label: 'Find',
                     expand: false,
+                    // Small: this row is a nudge to go outside (§16), not the
+                    // screen's primary action. At regular size three of these
+                    // stacked down the Friends tab out-shouted the animals'
+                    // own names.
+                    size: SpotlyButtonSize.small,
                     onPressed: () =>
                         GoRouter.of(context).push('/animal/${find.animal.id}'),
                   ),

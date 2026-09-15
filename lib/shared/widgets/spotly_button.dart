@@ -32,6 +32,25 @@ enum SpotlyButtonVariant {
   Color get lip => Color.lerp(face, Colors.black, 0.28)!;
 }
 
+/// How much room a button takes.
+enum SpotlyButtonSize {
+  /// The screen's primary action.
+  regular(52, 16, 20),
+
+  /// Inline in a row, beside text it must not shout over.
+  ///
+  /// Three regular buttons down a list turn a quiet nudge into a wall of
+  /// green: on the Friends tab they out-shouted the animals' own names, which
+  /// is the opposite of what §16 asks a nearby prompt to do.
+  small(40, 14, 14);
+
+  const SpotlyButtonSize(this.faceHeight, this.fontSize, this.padding);
+
+  final double faceHeight;
+  final double fontSize;
+  final double padding;
+}
+
 /// A button with a floor under it.
 ///
 /// Duolingo's actual mechanic, which is not the colour and not the radius: the
@@ -61,6 +80,8 @@ class SpotlyButton extends StatefulWidget {
   /// Fills the width it is given. Off for buttons that sit in a row.
   final bool expand;
 
+  final SpotlyButtonSize size;
+
   /// Swaps the label for a spinner and refuses presses.
   ///
   /// The button keeps its exact size while loading, so a slow publish does not
@@ -77,13 +98,15 @@ class SpotlyButton extends StatefulWidget {
     this.icon,
     this.expand = true,
     this.loading = false,
+    this.size = SpotlyButtonSize.regular,
   });
 
   /// How far the face travels. Also the lip's thickness, because the face
   /// lands exactly on it.
   static const depth = 4.0;
 
-  /// The face. Total height is this plus [depth].
+  /// The regular face height, kept for call sites that predate
+  /// [SpotlyButtonSize]. Total height is this plus [depth].
   static const faceHeight = 52.0;
 
   @override
@@ -128,7 +151,7 @@ class _SpotlyButtonState extends State<SpotlyButton> {
                   widget.label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: widget.size.fontSize,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,
                     color: label,
@@ -151,7 +174,7 @@ class _SpotlyButtonState extends State<SpotlyButton> {
         onTapCancel: () => _press(false),
         onTap: _enabled ? widget.onPressed : null,
         child: SizedBox(
-          height: SpotlyButton.faceHeight + SpotlyButton.depth,
+          height: widget.size.faceHeight + SpotlyButton.depth,
           width: widget.expand ? double.infinity : null,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -176,7 +199,9 @@ class _SpotlyButtonState extends State<SpotlyButton> {
                 ),
                 child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.size.padding,
+                    ),
                     child: content,
                   ),
                 ),

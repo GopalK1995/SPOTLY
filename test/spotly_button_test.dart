@@ -193,4 +193,52 @@ void main() {
 
     expect(tester.getSize(find.byType(SpotlyButton)), idle);
   });
+
+  testWidgets('a small button is shorter but still has its lip', (
+    tester,
+  ) async {
+    // The press mechanic is the button's identity. A size variant that drops
+    // the lip to save height is a different control wearing the same name.
+    await tester.pumpWidget(
+      _app(
+        SpotlyButton(
+          label: 'Find animals',
+          size: SpotlyButtonSize.small,
+          onPressed: () {},
+        ),
+      ),
+    );
+    final resting = _faceTop(tester);
+
+    expect(
+      tester.getSize(find.byType(SpotlyButton)).height,
+      SpotlyButtonSize.small.faceHeight + SpotlyButton.depth,
+    );
+    expect(
+      SpotlyButtonSize.small.faceHeight,
+      lessThan(SpotlyButtonSize.regular.faceHeight),
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(SpotlyButton)),
+    );
+    await tester.pumpAndSettle();
+    expect(_faceTop(tester) - resting, SpotlyButton.depth);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  test('every size clears the 12px type floor', () {
+    for (final s in SpotlyButtonSize.values) {
+      expect(s.fontSize, greaterThanOrEqualTo(12));
+    }
+  });
+
+  test('every size clears the 44px minimum tap target', () {
+    // Total height, lip included, is what a thumb actually lands on.
+    for (final s in SpotlyButtonSize.values) {
+      expect(s.faceHeight + SpotlyButton.depth, greaterThanOrEqualTo(44));
+    }
+  });
 }

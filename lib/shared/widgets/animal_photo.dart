@@ -34,8 +34,21 @@ class AnimalPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget onError(BuildContext _, Object _, StackTrace? _) =>
-        fallback?.call() ?? const SizedBox.shrink();
+    // The fallback fills the same box the photo would have.
+    //
+    // Returned raw it sizes to ITSELF, and every caller until the Phase 9 deck
+    // happened to constrain it anyway — a fixed circle, an AspectRatio. The
+    // deck card is the first to hand it an open slot, and the paw rendered as
+    // a narrow vertical stripe down the middle of the card. Found by looking
+    // at it; no test could have, because the widget was doing exactly what it
+    // was told.
+    Widget onError(BuildContext _, Object _, StackTrace? _) => fallback == null
+        ? const SizedBox.shrink()
+        : SizedBox(
+            width: size ?? double.infinity,
+            height: size ?? double.infinity,
+            child: fallback!(),
+          );
 
     return Image(
       image: providerFor(path),
