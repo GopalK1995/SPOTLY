@@ -36,6 +36,16 @@ abstract final class AppColors {
   /// A visible injury (§14), and the error state that carries the same weight.
   static const injured = Color(0xFFEF4444);
 
+  /// The fill under a destructive button, and the label printed on it.
+  ///
+  /// NOT [injured]. That red is a status dot, judged against the ground as a
+  /// UI element at 3.0; as a button face it is mid-luminance and carries no
+  /// legible label in either direction — white reaches 3.76 and darkening the
+  /// red only reaches 4.44 at 76%. This one clears 5.06 for its label while
+  /// still standing off the ground at 3.20.
+  static const danger = Color(0xFFC81E1E);
+  static const onDanger = text;
+
   /// "Not sure" (§14). Grey so an unknown never reads as a verdict.
   static const unknown = Color(0xFF94A3B8);
 
