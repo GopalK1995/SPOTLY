@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../friend_providers.dart';
 import '../../../shared/field_conduct.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// PRD §14's "Bruno is nearby" — a friend's animal close enough to go and see.
 ///
@@ -73,10 +74,11 @@ class NearbyPrompt extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton.tonal(
+                  SpotlyButton(
+                    label: 'Find',
+                    expand: false,
                     onPressed: () =>
                         GoRouter.of(context).push('/animal/${find.animal.id}'),
-                    child: const Text('Find'),
                   ),
                 ],
               ),

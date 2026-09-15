@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../auth_providers.dart';
 import '../widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Final onboarding step. Pre-fills the display name from the Google
 /// account and marks onboarding complete, which is what lets the router
@@ -93,7 +94,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _finish, child: const Text('Start spotting')),
+          SpotlyButton(label: 'Start spotting', onPressed: _finish),
         ],
       ),
     );

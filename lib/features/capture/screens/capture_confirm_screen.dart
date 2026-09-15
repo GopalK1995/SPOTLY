@@ -9,6 +9,7 @@ import '../../../shared/utils/approximate_location.dart';
 import '../../auth/auth_providers.dart';
 import '../../explore/explore_providers.dart';
 import '../capture_providers.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Screen 3 of 3: confirm the approximate location and publish.
 class CaptureConfirmScreen extends ConsumerStatefulWidget {
@@ -148,15 +149,10 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            FilledButton(
+            SpotlyButton(
+              label: 'Publish',
+              loading: _publishing,
               onPressed: _publishing ? null : _publish,
-              child: _publishing
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Publish'),
             ),
           ],
         ),

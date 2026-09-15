@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Explains the camera without requesting it.
 ///
@@ -22,9 +23,9 @@ class CameraScreen extends StatelessWidget {
           'When you spot an animal, a photo is what turns it into a '
           'discovery. We will ask for camera access the first time you '
           'capture one.',
-      action: FilledButton(
+      action: SpotlyButton(
+        label: 'Sounds good',
         onPressed: () => context.go('/onboarding/profile'),
-        child: const Text('Sounds good'),
       ),
       secondary: TextButton(
         onPressed: () => context.go('/onboarding/profile'),

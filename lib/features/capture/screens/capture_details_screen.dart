@@ -7,6 +7,7 @@ import '../../../shared/models/health_observation.dart';
 import '../../../shared/widgets/animal_photo.dart';
 import '../../explore/explore_providers.dart';
 import '../capture_providers.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 /// Screen 2 of 3: species, name, characteristics, observation.
 ///
@@ -128,11 +129,11 @@ class CaptureDetailsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 28),
 
-          FilledButton(
+          SpotlyButton(
+            label: 'Continue',
             onPressed: draft.isComplete
                 ? () => context.push('/capture/confirm')
                 : null,
-            child: const Text('Continue'),
           ),
         ],
       ),

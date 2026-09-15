@@ -61,6 +61,14 @@ class SpotlyButton extends StatefulWidget {
   /// Fills the width it is given. Off for buttons that sit in a row.
   final bool expand;
 
+  /// Swaps the label for a spinner and refuses presses.
+  ///
+  /// The button keeps its exact size while loading, so a slow publish does not
+  /// make the screen reflow under the thumb that just pressed it. Three
+  /// screens hand-rolled this with a SizedBox around a progress indicator and
+  /// each sized it slightly differently.
+  final bool loading;
+
   const SpotlyButton({
     super.key,
     required this.label,
@@ -68,6 +76,7 @@ class SpotlyButton extends StatefulWidget {
     this.variant = SpotlyButtonVariant.primary,
     this.icon,
     this.expand = true,
+    this.loading = false,
   });
 
   /// How far the face travels. Also the lip's thickness, because the face
@@ -84,7 +93,7 @@ class SpotlyButton extends StatefulWidget {
 class _SpotlyButtonState extends State<SpotlyButton> {
   bool _down = false;
 
-  bool get _enabled => widget.onPressed != null;
+  bool get _enabled => widget.onPressed != null && !widget.loading;
 
   void _press(bool down) {
     if (!_enabled || _down == down) return;
@@ -100,28 +109,34 @@ class _SpotlyButtonState extends State<SpotlyButton> {
     final face = _enabled ? v.face : Color.lerp(v.face, AppColors.bg, 0.55)!;
     final label = _enabled ? v.label : AppColors.muted;
 
-    final content = Row(
-      mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (widget.icon != null) ...[
-          Icon(widget.icon, size: 20, color: label),
-          const SizedBox(width: 10),
-        ],
-        Flexible(
-          child: Text(
-            widget.label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-              color: label,
-            ),
-          ),
-        ),
-      ],
-    );
+    final content = widget.loading
+        ? SizedBox(
+            height: 20,
+            width: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: label),
+          )
+        : Row(
+            mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 20, color: label),
+                const SizedBox(width: 10),
+              ],
+              Flexible(
+                child: Text(
+                  widget.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: label,
+                  ),
+                ),
+              ),
+            ],
+          );
 
     return Semantics(
       button: true,
@@ -134,7 +149,7 @@ class _SpotlyButtonState extends State<SpotlyButton> {
         // Dragging off the button is how people change their mind. Without
         // this the face stays stuck down and the app looks frozen.
         onTapCancel: () => _press(false),
-        onTap: widget.onPressed,
+        onTap: _enabled ? widget.onPressed : null,
         child: SizedBox(
           height: SpotlyButton.faceHeight + SpotlyButton.depth,
           width: widget.expand ? double.infinity : null,

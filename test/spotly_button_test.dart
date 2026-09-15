@@ -151,4 +151,46 @@ void main() {
       }
     });
   });
+
+  testWidgets('loading swaps the label for a spinner and refuses presses', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _app(
+        SpotlyButton(
+          label: 'Find animals',
+          loading: true,
+          onPressed: () => taps++,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Find animals'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.tap(find.byType(SpotlyButton));
+    await tester.pump();
+    expect(taps, 0, reason: 'a button already working must not re-fire');
+  });
+
+  testWidgets('loading does not change the size of the button', (tester) async {
+    // A slow publish must not reflow the screen under the thumb that just
+    // pressed it. Three screens hand-rolled a spinner here and each sized it
+    // slightly differently.
+    await tester.pumpWidget(
+      _app(SpotlyButton(label: 'Find animals', onPressed: () {})),
+    );
+    final idle = tester.getSize(find.byType(SpotlyButton));
+
+    await tester.pumpWidget(
+      _app(
+        SpotlyButton(label: 'Find animals', loading: true, onPressed: () {}),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.getSize(find.byType(SpotlyButton)), idle);
+  });
 }

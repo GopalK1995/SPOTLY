@@ -11,6 +11,7 @@ import 'widgets/confirm_sighting_sheet.dart';
 import 'widgets/journey_timeline.dart';
 import 'widgets/observation_bars.dart';
 import 'widgets/specimen_card.dart';
+import '../../shared/widgets/spotly_button.dart';
 
 const _months = [
   'Jan',
@@ -164,19 +165,16 @@ class _Card extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              // The sheet is a ConsumerStatefulWidget and reads providers
-              // itself, so this card stays stateless and needs no ref.
-              onPressed: () => showConfirmSightingSheet(
-                context,
-                profile.animal.id,
-                profile.animal.name,
-                profile.animal.approxLocation,
-              ),
-              icon: const Icon(Icons.visibility_outlined),
-              label: Text('I found ${profile.animal.name}'),
+          child: SpotlyButton(
+            icon: Icons.visibility_outlined,
+            label: 'I found ${profile.animal.name}',
+            // The sheet is a ConsumerStatefulWidget and reads providers
+            // itself, so this card stays stateless and needs no ref.
+            onPressed: () => showConfirmSightingSheet(
+              context,
+              profile.animal.id,
+              profile.animal.name,
+              profile.animal.approxLocation,
             ),
           ),
         ),

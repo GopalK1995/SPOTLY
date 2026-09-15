@@ -9,6 +9,7 @@ import 'explore_providers.dart';
 import 'widgets/animal_detail_sheet.dart';
 import 'widgets/animal_marker.dart';
 import 'widgets/recentre_button.dart';
+import '../../shared/widgets/spotly_button.dart';
 
 /// The Explore tab: a stylised map of nearby animal sightings.
 ///
@@ -161,7 +162,11 @@ class _ExploreError extends StatelessWidget {
                 style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+              SpotlyButton(
+                label: 'Try again',
+                onPressed: onRetry,
+                expand: false,
+              ),
             ],
           ),
         ),

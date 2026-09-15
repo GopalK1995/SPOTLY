@@ -74,4 +74,36 @@ void main() {
     }
     expect(offenders, isEmpty);
   });
+
+  test('screens use SpotlyButton, not the Material ones', () {
+    // Phase 8 gave every button a lower lip that compresses under the thumb.
+    // A FilledButton dropped in later would look almost right and feel
+    // completely different, which is the worst of both.
+    //
+    // TextButton is deliberately allowed: dialog actions and inline links are
+    // text buttons in Material and a 56px slab in an actions row is the wrong
+    // control, not a missed one.
+    //
+    // Scoped to all of lib/, theme included. When this first ran it caught
+    // app_theme.dart still styling FilledButton -- config for a widget the app
+    // no longer builds, which can only drift out of step with the real
+    // button. That is exactly the kind of thing this is for.
+    const banned = ['FilledButton(', 'FilledButton.', 'ElevatedButton('];
+
+    final offenders = <String>[];
+    for (final f in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      for (final line in f.readAsLinesSync()) {
+        final code = line.trim();
+        // Comments mention these by name on purpose, explaining why they went.
+        if (code.startsWith('//') || code.startsWith('///')) continue;
+        for (final b in banned) {
+          if (code.contains(b)) offenders.add('${f.path}: $code');
+        }
+      }
+    }
+    expect(offenders, isEmpty);
+  });
 }

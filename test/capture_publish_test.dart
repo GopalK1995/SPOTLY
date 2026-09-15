@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/shared/widgets/spotly_button.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/capture/capture_draft.dart';
 import 'package:spotly/features/capture/capture_providers.dart';
@@ -139,7 +140,7 @@ void main() {
     await tester.pump(); // setState has run; the save is still in flight
 
     expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      tester.widget<SpotlyButton>(find.byType(SpotlyButton)).onPressed,
       isNull,
       reason: 'a second tap must not be able to start a second publish',
     );

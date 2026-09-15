@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/onboarding_scaffold.dart';
+import '../../../shared/widgets/spotly_button.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -15,9 +16,9 @@ class WelcomeScreen extends StatelessWidget {
       body:
           'Spot an animal, photograph it, and put it on the map. '
           'Someone else will find it tomorrow and confirm your sighting.',
-      action: FilledButton(
+      action: SpotlyButton(
+        label: 'Start Exploring',
         onPressed: () => context.go('/signin'),
-        child: const Text('Start Exploring'),
       ),
     );
   }

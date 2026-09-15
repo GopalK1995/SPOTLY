@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/shared/widgets/spotly_button.dart';
 import 'package:spotly/core/database/app_database.dart';
 import 'package:spotly/core/database/drift_animal_repository.dart';
 import 'package:spotly/core/database/seed_data.dart';
@@ -165,8 +166,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Yes, but no observation picked: the confirm button stays disabled.
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Confirm sighting'),
+    final button = tester.widget<SpotlyButton>(
+      find.widgetWithText(SpotlyButton, 'Confirm sighting'),
     );
     expect(button.onPressed, isNull);
   });
