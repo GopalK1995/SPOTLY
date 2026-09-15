@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../shared/models/earned_badge.dart';
 import '../../shared/models/spotly_notification.dart';
 import '../../shared/repositories/notification_prefs.dart';
@@ -12,6 +14,22 @@ class MilestoneWatcher {
   final NotificationPrefs prefs;
 
   MilestoneWatcher({required this.notifications, required this.prefs});
+
+  final _celebrations = StreamController<EarnedBadge>.broadcast();
+
+  /// Badges that just became earned, for the app to celebrate on screen.
+  ///
+  /// A second output of the SAME rule rather than a second rule. The
+  /// notification and the celebration are two ways of saying one thing, and
+  /// deriving them separately is how they end up disagreeing about what just
+  /// happened -- in particular about whose badge it was.
+  ///
+  /// Broadcast because nothing may be listening: milestones can unlock while
+  /// the app is backgrounded, and a single-subscription controller would
+  /// buffer them and replay a pile of celebrations on return.
+  Stream<EarnedBadge> get celebrations => _celebrations.stream;
+
+  void dispose() => _celebrations.close();
 
   /// What was already earned, per user, since this app launch.
   ///
@@ -47,6 +65,11 @@ class MilestoneWatcher {
 
     for (final badge in badges) {
       if (!badge.earned || previous.contains(badge.id)) continue;
+
+      // Emitted before the notification is posted, so a slow or failing
+      // platform channel cannot delay what the user is looking at.
+      if (!_celebrations.isClosed) _celebrations.add(badge);
+
       await notifications.show(
         SpotlyNotification(
           // Per badge, so unlocking two at once shows two and re-checking the

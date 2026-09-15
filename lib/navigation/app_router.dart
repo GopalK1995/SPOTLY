@@ -21,6 +21,7 @@ import '../features/profile/profile_screen.dart';
 import 'go_router_refresh_stream.dart';
 import '../features/profile/privacy_screen.dart';
 import '../features/notifications/notification_settings_screen.dart';
+import '../features/discoveries/widgets/badge_celebration_host.dart';
 
 /// Root navigator key, kept outside the router so it survives rebuilds.
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -191,7 +192,10 @@ class _AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      // Wrapped at the shell, not on one tab: a badge unlocks from whatever
+      // you were doing -- confirming a sighting on the map, opening your
+      // guide -- and the celebration should meet you where you are.
+      body: BadgeCelebrationHost(child: navigationShell),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,

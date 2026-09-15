@@ -56,9 +56,8 @@ void main() {
       await discover(db, id: 'a-$i', speciesId: 's1');
     }
 
-    final c = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((b) => b.id == 'b-collector');
+    final c = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((b) => b.id == 'b-collector');
     expect(c.earned, isFalse);
     expect(c.progress, 3);
     expect(c.target, 25);
@@ -74,9 +73,8 @@ void main() {
     await discover(db, id: 'a-2', speciesId: 's7');
     await discover(db, id: 'a-3', speciesId: 's9'); // cow
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-bird-watcher');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-bird-watcher');
     expect(b.progress, 2);
     expect(b.target, 10);
 
@@ -111,9 +109,8 @@ void main() {
       await discover(db, id: 'a-$i', speciesId: 's1', place: places[i]);
     }
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-explorer');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-explorer');
     expect(b.progress, 5);
     expect(b.earned, isTrue);
 
@@ -125,9 +122,8 @@ void main() {
     await _confirm(db, 'sig-1');
     await _confirm(db, 'sig-2');
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-community-helper');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-community-helper');
     expect(b.progress, 2);
     expect(b.target, 25);
 
@@ -140,9 +136,8 @@ void main() {
     // broken. Friends exist now, so it is an ordinary unearned badge with a
     // goal you can actually walk toward.
     final db = await seededDbWithMe();
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-friend-finder');
     expect(b.locked, isFalse);
     expect(b.earned, isFalse);
     expect(b.progress, 0);
@@ -150,26 +145,27 @@ void main() {
     await db.close();
   });
 
-  test('earning a badge records when, and re-reading does not move it', () async {
-    // The date is written once. Re-reading must not revise it, or "earned 5
-    // Sep" silently becomes "earned today" forever.
-    final db = await seededDbWithMe();
-    await discover(db, id: 'a-1', speciesId: 's1');
-    final repo = DriftCollectionRepository(db);
+  test(
+    'earning a badge records when, and re-reading does not move it',
+    () async {
+      // The date is written once. Re-reading must not revise it, or "earned 5
+      // Sep" silently becomes "earned today" forever.
+      final db = await seededDbWithMe();
+      await discover(db, id: 'a-1', speciesId: 's1');
+      final repo = DriftCollectionRepository(db);
 
-    final first = (await repo.badges(
-      me,
-    )).firstWhere((b) => b.id == 'b-first-spot');
-    expect(first.earnedAt, isNotNull);
+      final first = (await repo.badges(me))
+          .firstWhere((b) => b.id == 'b-first-spot');
+      expect(first.earnedAt, isNotNull);
 
-    await Future<void>.delayed(const Duration(milliseconds: 5));
-    final second = (await repo.badges(
-      me,
-    )).firstWhere((b) => b.id == 'b-first-spot');
-    expect(second.earnedAt, first.earnedAt);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final second = (await repo.badges(me))
+          .firstWhere((b) => b.id == 'b-first-spot');
+      expect(second.earnedAt, first.earnedAt);
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 
   test('a badge stays earned when its date row is missing', () async {
     // The asymmetry that makes storing the date safe: a lost row costs a date,
@@ -181,9 +177,8 @@ void main() {
 
     await db.delete(db.userBadges).go();
 
-    final again = (await repo.badges(
-      me,
-    )).firstWhere((b) => b.id == 'b-first-spot');
+    final again = (await repo.badges(me))
+        .firstWhere((b) => b.id == 'b-first-spot');
     expect(again.earned, isTrue, reason: 'derived from the data, not the row');
 
     await db.close();
@@ -193,9 +188,8 @@ void main() {
     final db = await seededDbWithMe();
     await discover(db, id: 'a-1', speciesId: 's1', owner: 'seed-u-arun');
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-first-spot');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-first-spot');
     expect(b.earned, isFalse);
 
     await db.close();
@@ -216,9 +210,8 @@ void main() {
     await _confirm(db, 'sig-f1');
     await _confirm(db, 'sig-f2');
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-friend-finder');
     expect(b.locked, isFalse);
     expect(b.progress, 2);
     expect(b.target, 10);
@@ -231,9 +224,8 @@ void main() {
     final db = await seededDbWithMe();
     await _confirm(db, 'sig-x');
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-friend-finder');
     expect(b.progress, 0);
 
     await db.close();
@@ -249,9 +241,8 @@ void main() {
     await discover(db, id: 'a-mine', speciesId: 's1');
     await _confirm(db, 'sig-mine', animalId: 'a-mine');
 
-    final b = (await DriftCollectionRepository(
-      db,
-    ).badges(me)).firstWhere((x) => x.id == 'b-friend-finder');
+    final b = (await DriftCollectionRepository(db).badges(me))
+        .firstWhere((x) => x.id == 'b-friend-finder');
     expect(b.progress, 0, reason: 'my own animal is not a friend discovery');
 
     await db.close();

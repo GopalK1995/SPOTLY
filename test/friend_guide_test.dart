@@ -67,9 +67,7 @@ Widget _app({String? viewing}) => ProviderScope(
     animalRepositoryProvider.overrideWithValue(FakeAnimalRepository()),
     friendRepositoryProvider.overrideWithValue(
       FakeFriendRepository(
-        friends: [
-          Friend(id: 'f1', user: _arun, since: DateTime(2026, 9, 1)),
-        ],
+        friends: [Friend(id: 'f1', user: _arun, since: DateTime(2026, 9, 1))],
       ),
     ),
     authRepositoryProvider.overrideWithValue(

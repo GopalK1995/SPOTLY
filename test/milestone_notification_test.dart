@@ -79,8 +79,16 @@ void main() {
     );
 
     final earned = _badge(progress: 1, earnedAt: DateTime(2026, 9, 1));
-    await watcher.check(userId: 'u-me', signedInUserId: 'u-me', badges: [earned]);
-    await watcher.check(userId: 'u-me', signedInUserId: 'u-me', badges: [earned]);
+    await watcher.check(
+      userId: 'u-me',
+      signedInUserId: 'u-me',
+      badges: [earned],
+    );
+    await watcher.check(
+      userId: 'u-me',
+      signedInUserId: 'u-me',
+      badges: [earned],
+    );
 
     expect(notifier.shown, isEmpty);
   });

@@ -32,27 +32,27 @@ Future<void> _drainSlowFix(WidgetTester tester) =>
 /// and `FakeLocationService({required bool granted, GeoPoint? position})`.
 Widget _app(AppDatabase db, {Duration locationDelay = Duration.zero}) =>
     ProviderScope(
-  overrides: [
-    animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
-    authRepositoryProvider.overrideWithValue(
-      FakeAuthRepository(
-        initialUser: SpotlyUser(
-          id: 'u1',
-          displayName: 'Krishna',
-          createdAt: DateTime(2026, 8, 1),
+      overrides: [
+        animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+        authRepositoryProvider.overrideWithValue(
+          FakeAuthRepository(
+            initialUser: SpotlyUser(
+              id: 'u1',
+              displayName: 'Krishna',
+              createdAt: DateTime(2026, 8, 1),
+            ),
+          ),
         ),
-      ),
-    ),
-    locationServiceProvider.overrideWithValue(
-      FakeLocationService(
-        granted: true,
-        position: _here,
-        delay: locationDelay,
-      ),
-    ),
-  ],
-  child: const MaterialApp(home: AnimalCardScreen(animalId: 'a1')),
-);
+        locationServiceProvider.overrideWithValue(
+          FakeLocationService(
+            granted: true,
+            position: _here,
+            delay: locationDelay,
+          ),
+        ),
+      ],
+      child: const MaterialApp(home: AnimalCardScreen(animalId: 'a1')),
+    );
 
 /// A seeded in-memory database, closed when the test ends.
 ///
@@ -270,9 +270,7 @@ void main() {
     // from the animal. Re-fuzzing the animal's approximate point would walk it
     // a further 150m on every confirmation. Reusing it as-is does neither.
     final db = await _db();
-    await tester.pumpWidget(
-      _app(db, locationDelay: _slowFix),
-    );
+    await tester.pumpWidget(_app(db, locationDelay: _slowFix));
     await tester.pumpAndSettle();
 
     final repo = DriftAnimalRepository(db);

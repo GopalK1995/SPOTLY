@@ -55,19 +55,22 @@ void main() {
     await db.close();
   });
 
-  test('a friendship carries a status, because the column requires one', () async {
-    // `friends.status` has been NOT NULL since Phase 0 and nothing had ever
-    // written it. An insert with no status throws.
-    final db = await seededDbWithMe();
-    await DriftFriendRepository(db).add(me, 'seed-u-arun');
+  test(
+    'a friendship carries a status, because the column requires one',
+    () async {
+      // `friends.status` has been NOT NULL since Phase 0 and nothing had ever
+      // written it. An insert with no status throws.
+      final db = await seededDbWithMe();
+      await DriftFriendRepository(db).add(me, 'seed-u-arun');
 
-    final row = await db.select(db.friends).getSingle();
-    expect(row.status, 'accepted');
-    expect(row.userId, me);
-    expect(row.friendUserId, 'seed-u-arun');
+      final row = await db.select(db.friends).getSingle();
+      expect(row.status, 'accepted');
+      expect(row.userId, me);
+      expect(row.friendUserId, 'seed-u-arun');
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 
   test('another user friendships are not mine', () async {
     final db = await seededDbWithMe();
@@ -96,7 +99,13 @@ void main() {
         (await db.customSelect("PRAGMA table_info('friends')").get())
             .map((r) => r.data['name'] as String)
             .toSet();
-    expect(columns, {'id', 'user_id', 'friend_user_id', 'status', 'created_at'});
+    expect(columns, {
+      'id',
+      'user_id',
+      'friend_user_id',
+      'status',
+      'created_at',
+    });
 
     await db.close();
   });
