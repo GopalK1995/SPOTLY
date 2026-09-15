@@ -31,7 +31,7 @@ final _alice = SpotlyUser(
 
 Widget _app(FakeOnboardingState flag) => ProviderScope(
   overrides: [
-    // The app shell hosts the badge celebration (Phase 8), which reads
+    // The app shell hosts the badge celebration (Phase 9), which reads
     // the milestone watcher, and that needs both notification providers.
     notificationServiceProvider.overrideWithValue(FakeNotificationService()),
     notificationPrefsProvider.overrideWithValue(FakeNotificationPrefs()),

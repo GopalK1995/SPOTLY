@@ -57,7 +57,7 @@ abstract final class AppTheme {
       // No filledButtonTheme or outlinedButtonTheme here any more.
       //
       // They existed to drag Material's stadium-shaped buttons back to the
-      // style lock's radii. Phase 8 replaced every one with SpotlyButton and
+      // style lock's radii. Phase 9 replaced every one with SpotlyButton and
       // an architecture test now forbids them returning, so theming a widget
       // the app never builds is config that can only drift out of step with
       // the real button.

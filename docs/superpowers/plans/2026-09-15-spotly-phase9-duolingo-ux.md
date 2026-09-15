@@ -1,6 +1,6 @@
-# Spotly Phase 8 — Duolingo-grade UX: Implementation Plan
+# Spotly Phase 9 — Duolingo-grade UX: Implementation Plan
 
-**Spec:** `docs/superpowers/specs/2026-09-15-spotly-phase8-duolingo-ux-design.md`
+**Spec:** `docs/superpowers/specs/2026-09-15-spotly-phase9-duolingo-ux-design.md`
 
 **Architecture:** One new shared widget package (`lib/shared/widgets/`) holding the button and the
 motion primitives, because they are used by every feature and belong to none. The celebration is a

@@ -20,7 +20,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          // The app shell hosts the badge celebration (Phase 8), which reads
+          // The app shell hosts the badge celebration (Phase 9), which reads
           // the milestone watcher, and that needs both notification providers.
           notificationServiceProvider.overrideWithValue(
             FakeNotificationService(),

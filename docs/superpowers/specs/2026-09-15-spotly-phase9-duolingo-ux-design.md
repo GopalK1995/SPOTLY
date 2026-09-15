@@ -1,8 +1,13 @@
-# Spotly Phase 8 — Duolingo-grade UX
+# Spotly Phase 9 — Duolingo-grade UX
 
 **Goal:** Make Spotly feel like an app someone opens for pleasure, not a database with screens on it.
 
 **Brief, verbatim:** "I NEED A KIND A DULOINGO KIND USER EXP AND MODERN APP."
+
+**Numbered 9, not 8.** The PRD's roadmap reserves Phase 8 for sync and the offline queue, and
+seven earlier specs already say "Phase 8" meaning exactly that — Phase 6's, for instance, warns
+that "Phase 8 must never upload invented people to Supabase." This work is the PRD's Phase 9,
+Polish. It was drafted as 8 by mistake and renumbered before any of it merged.
 
 ## §1 What "Duolingo UX" actually means
 

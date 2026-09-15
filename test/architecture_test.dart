@@ -76,7 +76,7 @@ void main() {
   });
 
   test('screens use SpotlyButton, not the Material ones', () {
-    // Phase 8 gave every button a lower lip that compresses under the thumb.
+    // Phase 9 gave every button a lower lip that compresses under the thumb.
     // A FilledButton dropped in later would look almost right and feel
     // completely different, which is the worst of both.
     //
