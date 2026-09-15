@@ -11,6 +11,7 @@ import 'collection_providers.dart';
 import 'widgets/badge_wall.dart';
 import 'widgets/collection_stats.dart';
 import 'widgets/species_shelf.dart';
+import '../../shared/widgets/motion.dart';
 
 /// Your field guide — PRD §18.
 ///
@@ -140,8 +141,15 @@ class _Guide extends StatelessWidget {
         if (summary.isEmpty)
           _EmptyGuide(isMine: isMine)
         else
-          for (final shelf in summary.shelves)
-            SpeciesShelf(shelf: shelf, species: species),
+          // Staggered, so the guide deals itself out rather than appearing
+          // whole. The shelves are the content of the screen; everything
+          // above them is a header.
+          StaggeredList(
+            children: [
+              for (final shelf in summary.shelves)
+                SpeciesShelf(shelf: shelf, species: species),
+            ],
+          ),
         // Your badges live on Profile since Phase 7; a friend's live here,
         // because Profile can only ever show your own. Removing the wall from
         // both places would delete the only way to see a friend's.

@@ -140,11 +140,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Dog'), findsOneWidget);
-    expect(find.text('Bird'), findsOneWidget);
+    // Upper case: the shelf name is a category chip since Phase 9, not a
+    // heading. The animals' own names are not touched.
+    expect(find.text('DOG'), findsOneWidget);
+    expect(find.text('BIRD'), findsOneWidget);
     expect(find.text('Bruno'), findsOneWidget);
     expect(find.text('Moti'), findsOneWidget);
     expect(find.text('Kiwi'), findsOneWidget);
+
+    // The count reads as a sentence rather than a bare number, and it
+    // singularises -- "1 animals" is the kind of thing nobody catches.
+    expect(find.text('2 animals'), findsOneWidget);
+    expect(find.text('1 animal'), findsOneWidget);
   });
 
   testWidgets('an empty collection shows no shelves at all', (tester) async {
@@ -153,8 +160,8 @@ void main() {
     await tester.pumpWidget(_app(FakeCollectionRepository()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dog'), findsNothing);
-    expect(find.text('Bird'), findsNothing);
+    expect(find.text('DOG'), findsNothing);
+    expect(find.text('BIRD'), findsNothing);
   });
 
   testWidgets('a repository failure shows an error, not a blank guide', (
