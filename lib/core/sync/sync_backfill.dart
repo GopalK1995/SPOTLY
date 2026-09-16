@@ -46,6 +46,28 @@ class SyncBackfill {
     // One transaction, so a backfill interrupted halfway does not leave the
     // marker set over a partly-queued collection.
     await _db.transaction(() async {
+      // The user's own row first.
+      //
+      // Nothing else ever enqueues it: Phase 1's handover writes it locally
+      // and Phase 8 added no hook. Without this, every animal on the server
+      // has a `created_by` pointing at a user that does not exist there, and
+      // a friend opening your guide sees discoveries with no name on them.
+      // Caught by querying the server after the first successful push and
+      // finding two animals belonging to nobody.
+      final me = await (_db.select(
+        _db.users,
+      )..where((u) => u.id.equals(userId))).getSingleOrNull();
+
+      if (me != null) {
+        await _outbox.user(
+          id: me.id,
+          displayName: me.displayName,
+          profilePhoto: me.profilePhoto,
+          createdAt: me.createdAt,
+        );
+        queued++;
+      }
+
       final mine = await (_db.select(
         _db.animals,
       )..where((a) => a.createdBy.equals(userId))).get();

@@ -79,11 +79,12 @@ void main() {
 
     final queued = await SyncBackfill(db).run(_me);
 
-    expect(queued, 2);
+    // Three: the animal, its sighting, and my own profile row.
+    expect(queued, 3);
     final entities = (await SyncOutboxWriter(
       db,
     ).pending()).map((r) => r.entity);
-    expect(entities, containsAll(['animal', 'sighting']));
+    expect(entities, containsAll(['animal', 'sighting', 'user']));
   });
 
   test('running twice queues nothing the second time', () async {
@@ -93,9 +94,9 @@ void main() {
     final db = await _db();
     await _preOutboxDiscovery(db, animalId: 'a-old-1', sightingId: 's-old-1');
 
-    expect(await SyncBackfill(db).run(_me), 2);
+    expect(await SyncBackfill(db).run(_me), 3);
     expect(await SyncBackfill(db).run(_me), 0);
-    expect(await SyncOutboxWriter(db).pending(), hasLength(2));
+    expect(await SyncOutboxWriter(db).pending(), hasLength(3));
   });
 
   test('someone else\'s animal is not queued as mine', () async {
@@ -107,8 +108,9 @@ void main() {
       owner: 'someone-else',
     );
 
-    expect(await SyncBackfill(db).run(_me), 0);
-    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+    // One: my own profile row. Their animal stays theirs.
+    expect(await SyncBackfill(db).run(_me), 1);
+    expect((await SyncOutboxWriter(db).pending()).single.entity, 'user');
   });
 
   test('my sighting on someone else\'s animal IS queued', () async {
@@ -136,10 +138,14 @@ void main() {
           ),
         );
 
-    expect(await SyncBackfill(db).run(_me), 1);
+    expect(
+      await SyncBackfill(db).run(_me),
+      2,
+      reason: 'my row and my sighting',
+    );
     final queued = await SyncOutboxWriter(db).pending();
-    expect(queued.single.entity, 'sighting');
-    expect(queued.single.entityId, 's-mine');
+    final sighting = queued.firstWhere((r) => r.entity == 'sighting');
+    expect(sighting.entityId, 's-mine');
   });
 
   test('the seeded collection is never queued', () async {
@@ -147,8 +153,9 @@ void main() {
     // exist with the same ids on every install.
     final db = await _db();
 
-    expect(await SyncBackfill(db).run(_me), 0);
-    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+    // Only my own profile row. None of the 30 seeded animals.
+    expect(await SyncBackfill(db).run(_me), 1);
+    expect((await SyncOutboxWriter(db).pending()).single.entity, 'user');
   });
 
   test('a seeded user backfills nothing', () async {
@@ -175,7 +182,7 @@ void main() {
           ),
         );
 
-    expect(await SyncBackfill(db).run(_me), 0);
-    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+    expect(await SyncBackfill(db).run(_me), 1, reason: 'my profile row only');
+    expect((await SyncOutboxWriter(db).pending()).single.entity, 'user');
   });
 }

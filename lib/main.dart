@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +32,7 @@ import 'features/discoveries/collection_providers.dart';
 import 'features/explore/explore_providers.dart';
 import 'features/friends/friend_providers.dart';
 import 'features/notifications/notification_providers.dart';
+import 'features/sync/sync_controller.dart';
 import 'features/sync/sync_providers.dart';
 import 'navigation/app_router.dart';
 
@@ -102,6 +105,17 @@ Future<void> main() async {
   runApp(
     UncontrolledProviderScope(container: container, child: const SpotlyApp()),
   );
+
+  // Sync once the app is on screen.
+  //
+  // After runApp, not before: the queue is durable and the first frame is
+  // what the user is waiting for. Unawaited for the same reason -- a slow
+  // network must never be why the map takes ten seconds to appear.
+  //
+  // Without this, sync only ran when something was captured or when Profile
+  // was opened, so a device holding queued work that was then simply used
+  // would sit on it indefinitely.
+  unawaited(container.read(syncControllerProvider.notifier).syncNow());
 }
 
 /// Spotly's root widget: themes the app and hands routing to
