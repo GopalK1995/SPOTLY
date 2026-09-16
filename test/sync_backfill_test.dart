@@ -185,4 +185,28 @@ void main() {
     expect(await SyncBackfill(db).run(_me), 1, reason: 'my profile row only');
     expect((await SyncOutboxWriter(db).pending()).single.entity, 'user');
   });
+
+  test('a backfill whose behaviour changed can still reach old devices', () {
+    // The marker is versioned for this reason. A device that ran v1 has a
+    // 'done' row; if the key never changed, v2's extra work -- the user's own
+    // profile row -- could never run there, and the only symptom would be
+    // discoveries on the server belonging to nobody.
+    return _db().then((db) async {
+      // Stand in for a device that completed the PREVIOUS version.
+      await db
+          .into(db.syncState)
+          .insert(
+            SyncStateCompanion.insert(
+              entity: 'outbox_backfill',
+              lastSyncedAt: Value(DateTime(2026, 9, 15)),
+            ),
+          );
+
+      expect(
+        await SyncBackfill(db).run(_me),
+        greaterThan(0),
+        reason: 'v1 being done must not block v2',
+      );
+    });
+  });
 }

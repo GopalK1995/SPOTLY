@@ -25,7 +25,17 @@ class SyncBackfill {
   SyncBackfill(this._db);
 
   /// The `sync_state` key that records this having been done.
-  static const marker = 'outbox_backfill';
+  ///
+  /// **Versioned, and the version is part of the key.** A once-per-install job
+  /// whose behaviour later changes does not re-run: the marker from the old
+  /// version is still there and still means "done".
+  ///
+  /// That bit me directly. Adding the user's own profile row to the backfill
+  /// shipped a job that could never run again on any device that had already
+  /// done v1 — the server kept no user row, and the only symptom was
+  /// discoveries belonging to nobody. Bumping this is how a changed backfill
+  /// reaches devices that already ran the old one.
+  static const marker = 'outbox_backfill_v2';
 
   /// Queues [userId]'s own animals and sightings, once per install.
   ///
