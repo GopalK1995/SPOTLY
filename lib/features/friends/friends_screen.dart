@@ -7,6 +7,7 @@ import '../auth/auth_providers.dart';
 import 'friend_providers.dart';
 import 'widgets/friend_row.dart';
 import 'widgets/nearby_prompt.dart';
+import 'widgets/people_search.dart';
 
 /// People, and their animals — PRD §16.
 ///
@@ -81,8 +82,13 @@ class FriendsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
             ],
+            const _Heading('ADD SOMEONE'),
+            PeopleSearch(onAdd: add),
+
+            // The seeded discoverers, still addable so the app has something
+            // to demonstrate on a fresh install with nobody else signed up.
             if (others.isNotEmpty) ...[
-              const _Heading('PEOPLE YOU CAN ADD'),
+              const _Heading('ALSO ON THIS DEVICE'),
               Container(
                 color: AppColors.surface,
                 child: Column(
@@ -94,8 +100,6 @@ class FriendsScreen extends ConsumerWidget {
               ),
               const _Limit(),
             ],
-            if (mine.isEmpty && others.isEmpty)
-              const _Message('Nobody to show yet.'),
           ],
         ),
       ),
@@ -128,15 +132,20 @@ class _Heading extends StatelessWidget {
 /// read as what they are: the discoverers whose animals are already on the
 /// map. Deliberately avoids the word "phase" — the reader is a user, not a
 /// contributor.
+/// What the seeded discoverers are, now that real people can be added.
+///
+/// The copy this replaces said adding real people was "coming soon", which was
+/// true when it was written and is a lie now. A stale promise is worse than no
+/// promise: it tells someone the feature they just used does not exist.
 class _Limit extends StatelessWidget {
   const _Limit();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
     child: Text(
-      'Adding people you know is coming soon. For now, these are the '
-      'discoverers whose animals are already on your map.',
+      'These discoverers came with the app, so the map has something on it '
+      'before anyone you know joins. Their animals stay on this device.',
       style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.muted),
     ),
   );

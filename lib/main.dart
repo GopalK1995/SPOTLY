@@ -20,6 +20,7 @@ import 'core/location/geolocator_location_service.dart';
 import 'core/maps/openfreemap_tile_provider.dart';
 import 'core/notifications/local_notification_service.dart';
 import 'core/notifications/native_geofence_service.dart';
+import 'core/sync/supabase_people_directory.dart';
 import 'core/sync/supabase_sync_service.dart';
 import 'core/sync/sync_backfill.dart';
 import 'core/notifications/prefs_notification_prefs.dart';
@@ -78,6 +79,9 @@ Future<void> main() async {
         DriftCollectionRepository(db),
       ),
       friendRepositoryProvider.overrideWithValue(DriftFriendRepository(db)),
+      peopleDirectoryProvider.overrideWithValue(
+        SupabasePeopleDirectory(Supabase.instance.client, db),
+      ),
       shareServiceProvider.overrideWithValue(const PlatformShareService()),
       shareCardRendererProvider.overrideWithValue(renderShareCard),
       locationServiceProvider.overrideWithValue(GeolocatorLocationService()),

@@ -4,15 +4,19 @@ import 'package:spotly/shared/models/spotly_user.dart';
 import 'package:spotly/shared/repositories/friend_repository.dart';
 
 import 'app_database.dart';
+import 'sync_outbox_writer.dart';
 
 class DriftFriendRepository implements FriendRepository {
   final AppDatabase _db;
+  late final SyncOutboxWriter _outbox = SyncOutboxWriter(_db);
+
   DriftFriendRepository(this._db);
 
-  /// There is no request flow — nobody exists to accept one — so a friendship
-  /// is written already accepted. The column has been NOT NULL since Phase 0
-  /// and nothing had ever written it; `pending` stays available for the real
-  /// implementation Phase 8 brings.
+  /// Written already accepted.
+  ///
+  /// There is still no request flow: accepting needs the other person's device
+  /// to see the request, and until Phase 8's pull runs on both sides there is
+  /// nobody to accept. `pending` stays available for when there is.
   static const _status = 'accepted';
 
   @override
@@ -81,16 +85,36 @@ class DriftFriendRepository implements FriendRepository {
     // the same frame would both pass an existence check and both insert. The
     // same trap Phase 3's double-publish guard and Phase 4's confirm guard
     // were written for.
-    await _db
-        .into(_db.friends)
-        .insertOnConflictUpdate(
-          FriendsCompanion.insert(
-            id: '$userId:$friendUserId',
-            userId: userId,
-            friendUserId: friendUserId,
-            status: _status,
-            createdAt: DateTime.now(),
-          ),
-        );
+    final id = '$userId:$friendUserId';
+    final now = DateTime.now();
+
+    await _db.transaction(() async {
+      await _db
+          .into(_db.friends)
+          .insertOnConflictUpdate(
+            FriendsCompanion.insert(
+              id: id,
+              userId: userId,
+              friendUserId: friendUserId,
+              status: _status,
+              createdAt: now,
+            ),
+          );
+
+      // Queued in the same transaction as the write, like every other local
+      // change since Phase 8. Without this a friendship was purely local:
+      // the other person never learned they had been added, which is most of
+      // what a friendship is for.
+      //
+      // The outbox refuses seeded people on its own, so befriending Arun still
+      // works locally and still never reaches the server.
+      await _outbox.friendship(
+        id: id,
+        userId: userId,
+        friendUserId: friendUserId,
+        status: _status,
+        createdAt: now,
+      );
+    });
   }
 }

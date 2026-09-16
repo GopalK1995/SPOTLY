@@ -91,6 +91,8 @@ class SupabaseSyncService implements SyncService {
         if (await _mergeAnimal(row)) merged++;
       }
 
+      merged += await _pullFriendships();
+
       return SyncOutcome(pulled: merged, pending: await pendingCount());
     } on Object catch (e) {
       // Never throws: a failed pull leaves the map exactly as it was, which
@@ -98,6 +100,90 @@ class SupabaseSyncService implements SyncService {
       debugPrint('Pull failed: $e');
       return SyncOutcome(pending: await pendingCount(), offline: true);
     }
+  }
+
+  /// Brings back friendships involving me, in both directions.
+  ///
+  /// **Both directions matter.** RLS lets me read rows where I am either half,
+  /// so somebody adding me is visible to my device — and without pulling the
+  /// incoming ones, being added would be something only the other person could
+  /// see, which is not a friendship so much as a note they wrote about me.
+  ///
+  /// The other person's profile is fetched too. The friends list renders names
+  /// from local user rows, so a friendship pointing at someone this device has
+  /// never heard of is dropped by `friendsOf` as a dangling row — it would
+  /// simply not appear, with nothing anywhere saying why.
+  Future<int> _pullFriendships() async {
+    final me = _client.auth.currentUser?.id;
+    if (me == null) return 0;
+
+    final rows =
+        await _client
+                .from('friendships')
+                .select()
+                .or('user_id.eq.$me,friend_user_id.eq.$me')
+                .limit(200)
+            as List<dynamic>;
+
+    var merged = 0;
+    for (final raw in rows) {
+      final row = raw as Map<String, dynamic>;
+      final userId = row['user_id'] as String;
+      final friendId = row['friend_user_id'] as String;
+
+      // Whoever is not me.
+      final other = userId == me ? friendId : userId;
+      if (!await _ensureUser(other)) continue;
+
+      await _db
+          .into(_db.friends)
+          .insertOnConflictUpdate(
+            FriendsCompanion.insert(
+              // Stored from MY side regardless of who wrote the row, so
+              // `friendsOf(me)` finds it. The server keeps the original
+              // direction; this device only ever asks "who are my friends".
+              id: '$me:$other',
+              userId: me,
+              friendUserId: other,
+              status: row['status'] as String? ?? 'accepted',
+              createdAt:
+                  DateTime.tryParse(row['created_at'] as String? ?? '')
+                      ?.toLocal() ??
+                  DateTime.now(),
+            ),
+          );
+      merged++;
+    }
+    return merged;
+  }
+
+  /// Makes sure a user row exists locally. Returns whether it does now.
+  Future<bool> _ensureUser(String id) async {
+    final existing = await (_db.select(
+      _db.users,
+    )..where((u) => u.id.equals(id))).getSingleOrNull();
+    if (existing != null) return true;
+
+    final rows =
+        await _client.from('users').select().eq('id', id).limit(1)
+            as List<dynamic>;
+    if (rows.isEmpty) return false;
+
+    final row = rows.first as Map<String, dynamic>;
+    await _db
+        .into(_db.users)
+        .insertOnConflictUpdate(
+          UsersCompanion.insert(
+            id: row['id'] as String,
+            displayName: row['display_name'] as String,
+            profilePhoto: Value(row['profile_photo'] as String?),
+            createdAt:
+                DateTime.tryParse(row['created_at'] as String? ?? '')
+                    ?.toLocal() ??
+                DateTime.now(),
+          ),
+        );
+    return true;
   }
 
   /// Writes one server animal into the local database.

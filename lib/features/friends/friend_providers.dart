@@ -7,9 +7,16 @@ import '../../shared/repositories/friend_repository.dart';
 import '../../shared/utils/distance_bucket.dart';
 import '../auth/auth_providers.dart';
 import '../explore/explore_providers.dart';
+import '../../shared/repositories/people_directory.dart';
 
 /// Overridden in `main()`. Interface only here — no vendor imports in feature
 /// code.
+/// Overridden in `main()`. Searching reaches the network, so it is separate
+/// from [friendRepositoryProvider], whose other methods cannot fail.
+final peopleDirectoryProvider = Provider<PeopleDirectory>(
+  (ref) => throw UnimplementedError('overridden in main()'),
+);
+
 final friendRepositoryProvider = Provider<FriendRepository>(
   (ref) => throw UnimplementedError('overridden in main()'),
 );

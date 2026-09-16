@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/features/friends/friend_providers.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/friends/friend_providers.dart';
 import 'package:spotly/features/friends/friends_screen.dart';
@@ -8,6 +9,7 @@ import 'package:spotly/shared/models/friend.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
 import 'package:spotly/shared/repositories/friend_repository.dart';
 
+import 'fakes/fake_people_directory.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_friend_repository.dart';
 
@@ -21,6 +23,8 @@ Friend _friend(String id, String name) =>
 
 Widget _app(FriendRepository repo) => ProviderScope(
   overrides: [
+    // The screen now offers a name search as the primary way to add someone.
+    peopleDirectoryProvider.overrideWithValue(FakePeopleDirectory()),
     friendRepositoryProvider.overrideWithValue(repo),
     authRepositoryProvider.overrideWithValue(
       FakeAuthRepository(initialUser: _me),
@@ -62,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('FRIENDS'), findsOneWidget);
-    expect(find.text('PEOPLE YOU CAN ADD'), findsOneWidget);
+    expect(find.text('ALSO ON THIS DEVICE'), findsOneWidget);
 
     // Arun is already a friend, so he has no Add button; Priya does.
     expect(find.widgetWithText(TextButton, 'Add'), findsOneWidget);
@@ -76,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('FRIENDS'), findsNothing);
-    expect(find.text('PEOPLE YOU CAN ADD'), findsOneWidget);
+    expect(find.text('ALSO ON THIS DEVICE'), findsOneWidget);
   });
 
   testWidgets('tapping Add records the friendship', (tester) async {
@@ -90,22 +94,22 @@ void main() {
     expect(repo.added, [('u-me', 'seed-u-arun')]);
   });
 
-  testWidgets('the screen says adding a real person is not possible yet', (
-    tester,
-  ) async {
-    // The honest limit, stated once. Without it, four invented people read as
-    // a bug rather than a placeholder.
+  testWidgets('it explains what the seeded discoverers are', (tester) async {
+    // The copy this replaces promised that adding real people was "coming
+    // soon". It is here now, and a stale promise is worse than none: it tells
+    // someone the feature they just used does not exist.
     await tester.pumpWidget(
       _app(FakeFriendRepository(addable: [_user('seed-u-arun', 'Arun')])),
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('soon'), findsOneWidget);
+    expect(find.textContaining('came with the app'), findsOneWidget);
     expect(
-      find.textContaining('Phase'),
+      find.textContaining('soon'),
       findsNothing,
-      reason: 'the reader is a user, not a contributor',
+      reason: 'the promise has been kept, so it must stop being made',
     );
+    expect(find.textContaining('Phase'), findsNothing);
   });
 
   testWidgets('there is no activity feed', (tester) async {
