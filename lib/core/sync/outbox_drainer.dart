@@ -8,7 +8,20 @@ import '../database/sync_outbox_writer.dart';
 
 /// Sends one row to one table. The only part of draining that touches a
 /// network, kept to one function so everything else here is testable offline.
-typedef PushRow = Future<void> Function(String table, Map<String, Object?> row);
+/// Sends one row to one table.
+///
+/// [insertOnly] asks for INSERT ... ON CONFLICT DO NOTHING rather than an
+/// upsert. That is not an optimisation: an upsert on an existing row becomes
+/// an UPDATE, and the sightings table deliberately has no UPDATE policy, so
+/// every sighting retry was rejected by row-level security with
+/// "new row violates row-level security policy (USING expression)". The
+/// immutability guarantee and the drain contradicted each other until this
+/// existed, and only the real server ever said so.
+typedef PushRow = Future<void> Function(
+  String table,
+  Map<String, Object?> row, {
+  required bool insertOnly,
+});
 
 /// Uploads one file's bytes to one storage path.
 ///
@@ -19,6 +32,14 @@ typedef PushPhoto = Future<void> Function({
   required String localPath,
   required String storagePath,
 });
+
+/// Entities that are written once and never changed.
+///
+/// A sighting is a moment that happened. §32 builds aggregate health out of
+/// these, and a record that can be rewritten afterwards is not evidence of
+/// anything — which is why the table has no UPDATE policy, and why these have
+/// to be pushed as inserts.
+const _immutable = {'sighting'};
 
 /// Which Postgres table each outbox entity lands in.
 const _tables = {
@@ -107,7 +128,11 @@ class OutboxDrainer {
       }
 
       try {
-        await push(table, jsonDecode(row.payload) as Map<String, Object?>);
+        await push(
+          table,
+          jsonDecode(row.payload) as Map<String, Object?>,
+          insertOnly: _immutable.contains(row.entity),
+        );
         await outbox.markSent(row.id);
         sent++;
       } on Object catch (e) {

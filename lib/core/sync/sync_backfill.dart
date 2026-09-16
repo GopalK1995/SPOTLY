@@ -35,7 +35,7 @@ class SyncBackfill {
   /// done v1 — the server kept no user row, and the only symptom was
   /// discoveries belonging to nobody. Bumping this is how a changed backfill
   /// reaches devices that already ran the old one.
-  static const marker = 'outbox_backfill_v2';
+  static const marker = 'outbox_backfill_v3';
 
   /// Queues [userId]'s own animals and sightings, once per install.
   ///
@@ -84,6 +84,17 @@ class SyncBackfill {
 
       for (final a in mine) {
         if (SyncIdentity.isSeedAnimal(a.id)) continue;
+
+        // The cover is the earliest sighting that actually has a photo.
+        // Taking simply the earliest would name a sighting with no photo and
+        // leave primary_photo pointing at an object that never gets uploaded.
+        final withPhoto =
+            await (_db.select(_db.sightings)
+                  ..where((s) => s.animalId.equals(a.id) & s.photo.isNotNull())
+                  ..orderBy([(s) => OrderingTerm.asc(s.observedAt)])
+                  ..limit(1))
+                .getSingleOrNull();
+
         await _outbox.animal(
           id: a.id,
           name: a.name,
@@ -95,6 +106,7 @@ class SyncBackfill {
           discoveryPlace: a.discoveryPlace,
           lastSeenAt: a.lastSeenAt,
           createdAt: a.createdAt,
+          photoSightingId: withPhoto?.id,
         );
         queued++;
       }
@@ -121,6 +133,20 @@ class SyncBackfill {
           createdAt: s.createdAt,
         );
         queued++;
+
+        // And its photo, after the row, exactly as a fresh capture does.
+        // Without this an upgraded device uploads every discovery it has ever
+        // made with a primary_photo pointing at a file that was never sent.
+        final photo = s.photo;
+        if (photo != null) {
+          await _outbox.photo(
+            animalId: s.animalId,
+            sightingId: s.id,
+            userId: s.userId,
+            localPath: photo,
+          );
+          queued++;
+        }
       }
 
       await _db

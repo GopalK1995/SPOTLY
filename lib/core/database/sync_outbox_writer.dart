@@ -35,6 +35,36 @@ class SyncOutboxWriter {
     required Map<String, Object?> payload,
     String op = 'upsert',
   }) async {
+    // One entry per (entity, id), replaced rather than appended.
+    //
+    // Found on a device: a re-run backfill queued a second copy of every
+    // sighting already waiting, so the queue held four rows describing two
+    // facts. Two copies of one row are not two pieces of work -- the second
+    // push is a no-op at best -- and they make the "changes waiting" count on
+    // Profile a number the user cannot reconcile with anything.
+    //
+    // The NEWER payload wins, because it describes the row as it is now.
+    final existing =
+        await (_db.select(_db.syncOutbox)..where(
+              (t) => t.entity.equals(entity) & t.entityId.equals(entityId),
+            ))
+            .getSingleOrNull();
+
+    if (existing != null) {
+      await (_db.update(
+        _db.syncOutbox,
+      )..where((t) => t.id.equals(existing.id))).write(
+        SyncOutboxCompanion(
+          payload: Value(jsonEncode(payload)),
+          op: Value(op),
+          // Attempts and the queue position are kept: a row that has been
+          // failing is still that same failing row, and resetting its
+          // budget would let a permanently rejected row retry forever.
+        ),
+      );
+      return;
+    }
+
     await _db
         .into(_db.syncOutbox)
         .insert(

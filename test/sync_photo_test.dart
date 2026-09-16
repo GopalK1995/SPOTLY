@@ -168,7 +168,7 @@ void main() {
       final uploads = <({String local, String storage})>[];
       await OutboxDrainer(
         outbox: SyncOutboxWriter(db),
-        push: (_, _) async {},
+        push: (_, _, {required insertOnly}) async {},
         pushPhoto: ({required localPath, required storagePath}) async =>
             uploads.add((local: localPath, storage: storagePath)),
       ).drain();
@@ -187,7 +187,7 @@ void main() {
 
       final result = await OutboxDrainer(
         outbox: SyncOutboxWriter(db),
-        push: (_, _) async {},
+        push: (_, _, {required insertOnly}) async {},
       ).drain();
 
       expect(result.failed, 1);
@@ -208,7 +208,7 @@ void main() {
       final rows = <String>[];
       await OutboxDrainer(
         outbox: SyncOutboxWriter(db),
-        push: (table, row) async => rows.add(table),
+        push: (table, row, {required insertOnly}) async => rows.add(table),
         pushPhoto: ({required localPath, required storagePath}) async =>
             throw StateError('file is gone'),
       ).drain();

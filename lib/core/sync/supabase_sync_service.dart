@@ -41,7 +41,14 @@ class SupabaseSyncService implements SyncService {
 
     final result = await OutboxDrainer(
       outbox: _outbox,
-      push: (table, row) => _client.from(table).upsert(row, onConflict: 'id'),
+      push: (table, row, {required insertOnly}) => insertOnly
+          // ON CONFLICT DO NOTHING. Still an INSERT, so it needs only the
+          // insert policy -- and it is idempotent, which is what a retry after
+          // an ambiguous failure needs.
+          ? _client
+                .from(table)
+                .upsert(row, onConflict: 'id', ignoreDuplicates: true)
+          : _client.from(table).upsert(row, onConflict: 'id'),
       pushPhoto: _uploadPhoto,
     ).drain();
 

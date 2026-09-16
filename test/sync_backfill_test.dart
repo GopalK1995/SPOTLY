@@ -55,6 +55,9 @@ Future<void> _preOutboxDiscovery(
           id: sightingId,
           animalId: animalId,
           userId: owner,
+          // A photo, so the backfill's photo path is actually exercised. A
+          // photoless fixture would let the whole feature regress unnoticed.
+          photo: const Value('/data/photos/shadow.jpg'),
           lat: 12.97,
           lng: 77.59,
           observedAt: DateTime(2026, 9, 10),
@@ -80,11 +83,12 @@ void main() {
     final queued = await SyncBackfill(db).run(_me);
 
     // Three: the animal, its sighting, and my own profile row.
-    expect(queued, 3);
+    // Four: my profile row, the animal, its sighting, and the photo.
+    expect(queued, 4);
     final entities = (await SyncOutboxWriter(
       db,
     ).pending()).map((r) => r.entity);
-    expect(entities, containsAll(['animal', 'sighting', 'user']));
+    expect(entities, containsAll(['animal', 'sighting', 'user', 'photo']));
   });
 
   test('running twice queues nothing the second time', () async {
@@ -94,9 +98,9 @@ void main() {
     final db = await _db();
     await _preOutboxDiscovery(db, animalId: 'a-old-1', sightingId: 's-old-1');
 
-    expect(await SyncBackfill(db).run(_me), 3);
+    expect(await SyncBackfill(db).run(_me), 4);
     expect(await SyncBackfill(db).run(_me), 0);
-    expect(await SyncOutboxWriter(db).pending(), hasLength(3));
+    expect(await SyncOutboxWriter(db).pending(), hasLength(4));
   });
 
   test('someone else\'s animal is not queued as mine', () async {
@@ -208,5 +212,80 @@ void main() {
         reason: 'v1 being done must not block v2',
       );
     });
+  });
+
+  test('an upgraded device uploads the photos it already has', () async {
+    // Without this, every discovery made before Phase 8 arrives on the server
+    // with a primary_photo naming an object that was never uploaded -- a
+    // broken image with a perfectly plausible value in the column.
+    final db = await _db();
+    await _preOutboxDiscovery(db, animalId: 'a-old-1', sightingId: 's-old-1');
+
+    await SyncBackfill(db).run(_me);
+    final queued = await SyncOutboxWriter(db).pending();
+
+    final photo = queued.singleWhere((r) => r.entity == 'photo');
+    expect(photo.entityId, 's-old-1');
+
+    // And the animal's cover names that same sighting, so the row and the
+    // object it points at agree.
+    final animal = queued.singleWhere((r) => r.entity == 'animal');
+    expect(animal.payload, contains('animals/a-old-1/s-old-1.jpg'));
+  });
+
+  test('the cover is the earliest sighting that HAS a photo', () async {
+    // Taking simply the earliest would name a photoless sighting and leave
+    // primary_photo pointing at an object nothing ever uploads.
+    final db = await _db();
+    await db
+        .into(db.animals)
+        .insert(
+          AnimalsCompanion.insert(
+            id: 'a-old-2',
+            name: 'Dusty',
+            speciesId: 's1',
+            primaryPhoto: '/data/photos/dusty.jpg',
+            createdBy: _me,
+            approxLat: 12.97,
+            approxLng: 77.59,
+            lastSeenAt: DateTime(2026, 9, 10),
+            createdAt: DateTime(2026, 9, 10),
+          ),
+        );
+    // Earliest, and photoless.
+    await db
+        .into(db.sightings)
+        .insert(
+          SightingsCompanion.insert(
+            id: 's-early-nophoto',
+            animalId: 'a-old-2',
+            userId: _me,
+            lat: 12.97,
+            lng: 77.59,
+            observedAt: DateTime(2026, 9, 1),
+            createdAt: DateTime(2026, 9, 1),
+          ),
+        );
+    await db
+        .into(db.sightings)
+        .insert(
+          SightingsCompanion.insert(
+            id: 's-later-photo',
+            animalId: 'a-old-2',
+            userId: _me,
+            photo: const Value('/data/photos/dusty.jpg'),
+            lat: 12.97,
+            lng: 77.59,
+            observedAt: DateTime(2026, 9, 5),
+            createdAt: DateTime(2026, 9, 5),
+          ),
+        );
+
+    await SyncBackfill(db).run(_me);
+    final animal = (await SyncOutboxWriter(
+      db,
+    ).pending()).singleWhere((r) => r.entity == 'animal');
+
+    expect(animal.payload, contains('animals/a-old-2/s-later-photo.jpg'));
   });
 }

@@ -250,4 +250,69 @@ void main() {
     await outbox.markSent((await outbox.pending()).single.id);
     expect(await outbox.pending(), isEmpty);
   });
+
+  group('one entry per row', () {
+    test('queuing the same row twice replaces rather than appends', () async {
+      // Found on a device: a re-run backfill queued a second copy of every
+      // sighting already waiting, leaving four rows describing two facts.
+      final db = await _db();
+      final outbox = SyncOutboxWriter(db);
+
+      await outbox.user(
+        id: 'u-1',
+        displayName: 'Krishna',
+        createdAt: DateTime(2026, 9, 1),
+      );
+      await outbox.user(
+        id: 'u-1',
+        displayName: 'Krishna R',
+        createdAt: DateTime(2026, 9, 1),
+      );
+
+      final queued = await outbox.pending();
+      expect(queued, hasLength(1));
+      // The NEWER payload wins: it describes the row as it is now.
+      expect(queued.single.payload, contains('Krishna R'));
+    });
+
+    test('different rows of the same kind both stay', () async {
+      final db = await _db();
+      final outbox = SyncOutboxWriter(db);
+
+      await outbox.user(
+        id: 'u-1',
+        displayName: 'A',
+        createdAt: DateTime(2026, 9, 1),
+      );
+      await outbox.user(
+        id: 'u-2',
+        displayName: 'B',
+        createdAt: DateTime(2026, 9, 1),
+      );
+
+      expect(await outbox.pending(), hasLength(2));
+    });
+
+    test("re-queuing does not reset a failing row attempt count", () async {
+      // Otherwise a permanently rejected row gets a fresh budget every time
+      // the backfill runs, and retries forever.
+      final db = await _db();
+      final outbox = SyncOutboxWriter(db);
+
+      await outbox.user(
+        id: 'u-1',
+        displayName: 'Krishna',
+        createdAt: DateTime(2026, 9, 1),
+      );
+      await outbox.markFailed((await outbox.pending()).single.id, 'nope');
+
+      await outbox.user(
+        id: 'u-1',
+        displayName: 'Krishna',
+        createdAt: DateTime(2026, 9, 1),
+      );
+
+      expect((await outbox.pending()).single.attempts, 1);
+    });
+  });
 }

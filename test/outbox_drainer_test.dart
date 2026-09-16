@@ -36,7 +36,7 @@ void main() {
 
     final result = await OutboxDrainer(
       outbox: outbox,
-      push: (_, _) async => calls++,
+      push: (_, _, {required insertOnly}) async => calls++,
     ).drain();
 
     expect(calls, 0);
@@ -50,7 +50,8 @@ void main() {
 
     final result = await OutboxDrainer(
       outbox: outbox,
-      push: (table, row) async => sent.add((table: table, row: row)),
+      push: (table, row, {required insertOnly}) async =>
+          sent.add((table: table, row: row)),
     ).drain();
 
     expect(result.sent, 3);
@@ -90,7 +91,8 @@ void main() {
     final sent = <Sent>[];
     await OutboxDrainer(
       outbox: outbox,
-      push: (table, row) async => sent.add((table: table, row: row)),
+      push: (table, row, {required insertOnly}) async =>
+          sent.add((table: table, row: row)),
     ).drain();
 
     expect(sent.map((s) => s.table).toSet(), {'users', 'animals', 'sightings'});
@@ -103,7 +105,7 @@ void main() {
 
     final result = await OutboxDrainer(
       outbox: outbox,
-      push: (table, row) async {
+      push: (table, row, {required insertOnly}) async {
         if (row['id'] == 'u-2') throw StateError('duplicate key');
       },
     ).drain();
@@ -127,7 +129,7 @@ void main() {
 
       final result = await OutboxDrainer(
         outbox: outbox,
-        push: (_, _) async {
+        push: (_, _, {required insertOnly}) async {
           calls++;
           throw const SocketException('Failed host lookup');
         },
@@ -145,7 +147,7 @@ void main() {
 
     final result = await OutboxDrainer(
       outbox: outbox,
-      push: (_, row) async {
+      push: (_, row, {required insertOnly}) async {
         if (row['id'] == 'u-1') throw StateError('violates row-level security');
       },
     ).drain();
@@ -168,7 +170,7 @@ void main() {
     var calls = 0;
     final result = await OutboxDrainer(
       outbox: outbox,
-      push: (_, _) async => calls++,
+      push: (_, _, {required insertOnly}) async => calls++,
     ).drain();
 
     expect(calls, 0);
@@ -191,12 +193,48 @@ void main() {
 
     final result = await OutboxDrainer(
       outbox: outbox,
-      push: (_, _) async => throw StateError('must not be called'),
+      push: (_, _, {required insertOnly}) async =>
+          throw StateError('must not be called'),
     ).drain();
 
     expect(result.failed, 1);
     expect(await outbox.pending(), hasLength(1));
     expect((await outbox.pending()).single.lastError, contains('wormhole'));
+  });
+
+  test('a sighting is pushed as an insert, not an upsert', () async {
+    // The bug the real server found. An upsert on an existing row becomes an
+    // UPDATE, and the sightings table deliberately has no UPDATE policy, so
+    // every retry came back "new row violates row-level security policy
+    // (USING expression)". Immutability and the drain contradicted each other.
+    final (:db, :outbox) = _open();
+    await outbox.sighting(
+      id: 's-1',
+      animalId: 'a-1',
+      userId: 'u-1',
+      lat: 12.9,
+      lng: 77.5,
+      observedAt: DateTime(2026, 9, 1),
+      createdAt: DateTime(2026, 9, 1),
+    );
+    await outbox.user(
+      id: 'u-1',
+      displayName: 'Krishna',
+      createdAt: DateTime(2026, 9, 1),
+    );
+
+    final calls = <({String table, bool insertOnly})>[];
+    await OutboxDrainer(
+      outbox: outbox,
+      push: (table, row, {required insertOnly}) async =>
+          calls.add((table: table, insertOnly: insertOnly)),
+    ).drain();
+
+    final sighting = calls.firstWhere((c) => c.table == 'sightings');
+    final user = calls.firstWhere((c) => c.table == 'users');
+
+    expect(sighting.insertOnly, isTrue, reason: 'a sighting never changes');
+    expect(user.insertOnly, isFalse, reason: 'a profile can be edited');
   });
 }
 
