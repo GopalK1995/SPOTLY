@@ -243,5 +243,15 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(syncOutbox);
       }
     },
+    // SQLite does not enforce foreign keys unless asked, per connection, and
+    // the default is OFF.
+    //
+    // This schema declares none today -- `animalId` is a plain text column --
+    // so right now the pragma changes nothing. It is set anyway so that the
+    // first `references()` anyone adds is actually enforced rather than
+    // decorative, which is the trap the default-off behaviour sets.
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
   );
 }

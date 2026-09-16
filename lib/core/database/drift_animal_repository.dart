@@ -10,9 +10,12 @@ import 'package:spotly/shared/utils/distance_bucket.dart';
 import 'package:spotly/shared/repositories/animal_repository.dart';
 
 import 'app_database.dart';
+import 'sync_outbox_writer.dart';
 
 class DriftAnimalRepository implements AnimalRepository {
   final AppDatabase _db;
+  late final SyncOutboxWriter _outbox = SyncOutboxWriter(_db);
+
   DriftAnimalRepository(this._db);
 
   @override
@@ -128,6 +131,12 @@ class DriftAnimalRepository implements AnimalRepository {
   }) async {
     // One transaction: a stranded animal with no sighting is worse than a
     // failed capture, because the failure is silent.
+    //
+    // One `now` for the whole transaction, so the animal, its first sighting
+    // and both outbox rows agree on when this happened. Calling DateTime.now()
+    // four times produces four slightly different answers, and the server
+    // would order them by the wrong one.
+    final now = DateTime.now();
     await _db.transaction(() async {
       await _db
           .into(_db.animals)
@@ -141,7 +150,7 @@ class DriftAnimalRepository implements AnimalRepository {
               approxLat: animal.approxLocation.lat,
               approxLng: animal.approxLocation.lng,
               lastSeenAt: animal.lastSeenAt,
-              createdAt: DateTime.now(),
+              createdAt: now,
               discoveryPlace: Value(animal.discoveryPlace),
               // sightingCount is deliberately not written. It is derived from
               // the sightings table now, and a second copy of the same fact is
@@ -162,9 +171,37 @@ class DriftAnimalRepository implements AnimalRepository {
               healthObservation: Value(sighting.health.name),
               notes: Value(sighting.note),
               observedAt: sighting.observedAt,
-              createdAt: DateTime.now(),
+              createdAt: now,
             ),
           );
+
+      // Inside the transaction, not after it. A capture that commits locally
+      // and then loses signal must still be queued; one that rolls back must
+      // not be. Outside, those two facts can disagree.
+      await _outbox.animal(
+        id: animal.id,
+        name: animal.name,
+        speciesId: animal.speciesId,
+        createdBy: sighting.userId,
+        approxLat: animal.approxLocation.lat,
+        approxLng: animal.approxLocation.lng,
+        primaryPhoto: animal.photoUrl,
+        discoveryPlace: animal.discoveryPlace,
+        lastSeenAt: animal.lastSeenAt,
+        createdAt: now,
+      );
+      await _outbox.sighting(
+        id: sighting.id,
+        animalId: sighting.animalId,
+        userId: sighting.userId,
+        lat: sighting.location.lat,
+        lng: sighting.location.lng,
+        photo: sighting.photoPath,
+        healthObservation: sighting.health.name,
+        notes: sighting.note,
+        observedAt: sighting.observedAt,
+        createdAt: now,
+      );
     });
   }
 
@@ -194,6 +231,24 @@ class DriftAnimalRepository implements AnimalRepository {
       await (_db.update(_db.animals)
             ..where((a) => a.id.equals(sighting.animalId)))
           .write(AnimalsCompanion(lastSeenAt: Value(sighting.observedAt)));
+
+      // The sighting is queued; the animal is NOT.
+      //
+      // Confirming someone else's animal does not make it yours, and the
+      // server's update policy would reject the push anyway. Queuing it would
+      // fill the outbox with rows that can only ever fail.
+      await _outbox.sighting(
+        id: sighting.id,
+        animalId: sighting.animalId,
+        userId: sighting.userId,
+        lat: sighting.location.lat,
+        lng: sighting.location.lng,
+        photo: sighting.photoPath,
+        healthObservation: sighting.health.name,
+        notes: sighting.note,
+        observedAt: sighting.observedAt,
+        createdAt: DateTime.now(),
+      );
     });
   }
 
