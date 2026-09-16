@@ -17,7 +17,7 @@
          every fence is silently lost the first time the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="spotly"
+        android:label="Spotly"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
