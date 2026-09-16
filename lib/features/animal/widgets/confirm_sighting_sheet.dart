@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../auth/auth_providers.dart';
 import '../../explore/explore_providers.dart';
 import '../animal_providers.dart';
 import '../../../shared/widgets/spotly_button.dart';
+import '../../sync/sync_controller.dart';
 
 /// §13's confirmation: "I found this animal" → "Is this Bruno?".
 ///
@@ -120,6 +123,8 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
       // and the derived count, so it needs invalidating too.
       ref.invalidate(animalProfileProvider(widget.animalId));
       ref.invalidate(nearbyAnimalsProvider);
+
+      unawaited(ref.read(syncControllerProvider.notifier).syncNow());
 
       if (mounted) Navigator.of(context).pop();
     } catch (_) {

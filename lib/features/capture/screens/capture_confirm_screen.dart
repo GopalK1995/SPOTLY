@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import '../../auth/auth_providers.dart';
 import '../../explore/explore_providers.dart';
 import '../capture_providers.dart';
 import '../../../shared/widgets/spotly_button.dart';
+import '../../sync/sync_controller.dart';
 
 /// Screen 3 of 3: confirm the approximate location and publish.
 class CaptureConfirmScreen extends ConsumerStatefulWidget {
@@ -92,6 +95,12 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
       // The map reads from the database, so invalidating is what makes the new
       // animal appear without a restart.
       ref.invalidate(nearbyAnimalsProvider);
+
+      // Fire and forget, AFTER the local write has committed. The discovery
+      // is already safe on this device; whether it reaches the server in the
+      // next second is not something to make the user wait on, and not
+      // something for them to solve if it fails.
+      unawaited(ref.read(syncControllerProvider.notifier).syncNow());
 
       if (mounted) context.go('/explore');
     } catch (_) {

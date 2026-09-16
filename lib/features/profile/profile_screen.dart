@@ -8,6 +8,7 @@ import '../auth/auth_providers.dart';
 import '../discoveries/collection_providers.dart';
 import '../discoveries/widgets/badge_wall.dart';
 import '../discoveries/widgets/collection_stats.dart';
+import '../sync/sync_controller.dart';
 
 const _months = [
   'January',
@@ -88,6 +89,7 @@ class ProfileScreen extends ConsumerWidget {
               BadgeWall(badges: badges.value!),
             ],
             const SizedBox(height: 20),
+            const _SyncRow(),
             _Row(
               icon: Icons.notifications_none_rounded,
               label: 'Notifications',
@@ -303,4 +305,119 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether this phone's discoveries exist anywhere but this phone.
+///
+/// On Profile rather than in the app bar: it is a question people ask once,
+/// usually after a long walk with no signal, and a permanent indicator on
+/// every screen would be anxiety furniture.
+class _SyncRow extends ConsumerWidget {
+  const _SyncRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncControllerProvider);
+
+    final (icon, label, detail, tint) = switch (status.phase) {
+      // Never claims anything. Until the queue has actually been read, "your
+      // discoveries are safe" is a sentence the app has not earned.
+      SyncPhase.unknown => (
+        Icons.cloud_queue_rounded,
+        'Checking backup',
+        'Looking at what is saved.',
+        AppColors.muted,
+      ),
+      SyncPhase.running => (
+        Icons.sync_rounded,
+        'Backing up',
+        'Sending your discoveries.',
+        AppColors.secondary,
+      ),
+      SyncPhase.offline => (
+        Icons.cloud_off_rounded,
+        'Waiting for signal',
+        _waiting(status.pending),
+        AppColors.muted,
+      ),
+      SyncPhase.failed => (
+        Icons.error_outline_rounded,
+        'Could not back up',
+        _waiting(status.pending),
+        AppColors.discovery,
+      ),
+      SyncPhase.idle when status.pending > 0 => (
+        Icons.cloud_queue_rounded,
+        'Not backed up yet',
+        _waiting(status.pending),
+        AppColors.muted,
+      ),
+      SyncPhase.idle => (
+        Icons.cloud_done_rounded,
+        'Backed up',
+        // Deliberately plain. The answer to "are my discoveries safe" is yes
+        // or not yet, and a timestamp invites arithmetic nobody wants to do.
+        'Everything on this phone is saved.',
+        AppColors.primary,
+      ),
+    };
+
+    return InkWell(
+      // Tapping retries. There is no other way to make it try again sooner,
+      // and after a walk with no signal that is exactly what people reach for.
+      onTap: status.phase == SyncPhase.running
+          ? null
+          : () => ref.read(syncControllerProvider.notifier).syncNow(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: tint),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: tint,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (status.phase == SyncPhase.running)
+              const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else if (status.pending > 0)
+              const Icon(
+                Icons.refresh_rounded,
+                size: 22,
+                color: AppColors.muted,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Counted in discoveries, not rows. "18 items" means nothing; an outbox
+  /// entry is an implementation detail the user never chose to have.
+  static String _waiting(int pending) => pending == 1
+      ? '1 change waiting to be saved.'
+      : '$pending changes waiting to be saved.';
 }
