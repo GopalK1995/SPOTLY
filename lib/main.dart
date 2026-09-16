@@ -18,6 +18,7 @@ import 'core/location/geolocator_location_service.dart';
 import 'core/maps/openfreemap_tile_provider.dart';
 import 'core/notifications/local_notification_service.dart';
 import 'core/notifications/native_geofence_service.dart';
+import 'core/sync/supabase_sync_service.dart';
 import 'core/notifications/prefs_notification_prefs.dart';
 import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
@@ -28,6 +29,7 @@ import 'features/discoveries/collection_providers.dart';
 import 'features/explore/explore_providers.dart';
 import 'features/friends/friend_providers.dart';
 import 'features/notifications/notification_providers.dart';
+import 'features/sync/sync_providers.dart';
 import 'navigation/app_router.dart';
 
 Future<void> main() async {
@@ -89,6 +91,9 @@ Future<void> main() async {
         PrefsNotificationPrefs(prefs),
       ),
       geofenceServiceProvider.overrideWithValue(fences),
+      syncServiceProvider.overrideWithValue(
+        SupabaseSyncService(Supabase.instance.client, db),
+      ),
     ],
   );
 

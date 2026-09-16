@@ -1,0 +1,138 @@
+import 'dart:math' as math;
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../shared/repositories/sync_service.dart';
+import '../../shared/sync_identity.dart';
+import '../database/app_database.dart';
+import '../database/sync_outbox_writer.dart';
+import 'outbox_drainer.dart';
+
+/// Degrees of latitude per metre, near enough for a bounding box.
+///
+/// A box, not a radius: PostGIS would give a true circle, and turning it on
+/// for one query is a migration, an extension and an index that has to be
+/// maintained. The box is slightly generous at the corners, which costs a few
+/// extra rows and no correctness — the app filters by real distance anyway
+/// once the rows are local.
+const _degreesPerMetre = 1 / 111320.0;
+
+class SupabaseSyncService implements SyncService {
+  final SupabaseClient _client;
+  final AppDatabase _db;
+  late final SyncOutboxWriter _outbox = SyncOutboxWriter(_db);
+
+  SupabaseSyncService(this._client, this._db);
+
+  @override
+  Future<int> pendingCount() async =>
+      (await _outbox.pending(limit: 1000)).length;
+
+  @override
+  Future<SyncOutcome> push() async {
+    // Signed out, there is nothing to push AS. The queue keeps until there is.
+    if (_client.auth.currentUser == null) {
+      return SyncOutcome(pending: await pendingCount());
+    }
+
+    final result = await OutboxDrainer(
+      outbox: _outbox,
+      push: (table, row) => _client.from(table).upsert(row, onConflict: 'id'),
+    ).drain();
+
+    return SyncOutcome(
+      pushed: result.sent,
+      pending: await pendingCount(),
+      offline: result.offline,
+    );
+  }
+
+  @override
+  Future<SyncOutcome> pull({
+    required double lat,
+    required double lng,
+    required double radiusMetres,
+  }) async {
+    if (_client.auth.currentUser == null) return const SyncOutcome();
+
+    try {
+      final dLat = radiusMetres * _degreesPerMetre;
+      // Longitude degrees shrink with latitude. At Bangalore's 13° the error
+      // is small, but the same code in Reykjavik would fetch half the box it
+      // meant to, so the correction is here rather than assumed away.
+      final dLng = dLat / _cosLatitude(lat);
+
+      final rows =
+          await _client
+                  .from('animals')
+                  .select()
+                  .gte('approx_lat', lat - dLat)
+                  .lte('approx_lat', lat + dLat)
+                  .gte('approx_lng', lng - dLng)
+                  .lte('approx_lng', lng + dLng)
+                  .limit(300)
+              as List<dynamic>;
+
+      var merged = 0;
+      for (final raw in rows) {
+        final row = raw as Map<String, dynamic>;
+        if (await _mergeAnimal(row)) merged++;
+      }
+
+      return SyncOutcome(pulled: merged, pending: await pendingCount());
+    } on Object catch (e) {
+      // Never throws: a failed pull leaves the map exactly as it was, which
+      // is a complete and usable app.
+      debugPrint('Pull failed: $e');
+      return SyncOutcome(pending: await pendingCount(), offline: true);
+    }
+  }
+
+  /// Writes one server animal into the local database.
+  ///
+  /// Returns whether anything changed, so an idle sync can say so.
+  Future<bool> _mergeAnimal(Map<String, dynamic> row) async {
+    final id = row['id'] as String;
+
+    // Refused on the way IN as well as on the way out. A server that somehow
+    // holds an `a12` must not be able to overwrite this device's own seeded
+    // animal, and the same guard catches it from either direction.
+    if (SyncIdentity.isSeedAnimal(id)) return false;
+
+    // Species arrive as reference data the device already has. An animal
+    // naming a species this build has never heard of is skipped rather than
+    // inserted: the field guide groups by species, and a dangling id would
+    // put it on a shelf that does not exist.
+    final speciesId = row['species_id'] as String;
+    final known = await (_db.select(
+      _db.speciesTable,
+    )..where((s) => s.id.equals(speciesId))).getSingleOrNull();
+    if (known == null) return false;
+
+    await _db
+        .into(_db.animals)
+        .insertOnConflictUpdate(
+          AnimalsCompanion.insert(
+            id: id,
+            name: row['name'] as String,
+            speciesId: speciesId,
+            primaryPhoto: (row['primary_photo'] as String?) ?? '',
+            createdBy: row['created_by'] as String,
+            approxLat: (row['approx_lat'] as num).toDouble(),
+            approxLng: (row['approx_lng'] as num).toDouble(),
+            discoveryPlace: Value(row['discovery_place'] as String?),
+            lastSeenAt: DateTime.parse(row['last_seen_at'] as String).toLocal(),
+            createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+          ),
+        );
+    return true;
+  }
+
+  /// cos(latitude), clamped so a pole cannot divide by zero.
+  static double _cosLatitude(double degrees) {
+    final c = math.cos(degrees * math.pi / 180).abs();
+    return c < 0.01 ? 0.01 : c;
+  }
+}
