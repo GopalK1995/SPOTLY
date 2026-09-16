@@ -152,6 +152,44 @@ class PendingUploads extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Local writes that have not reached the server yet.
+///
+/// Appended to in the SAME transaction as the write it describes. That
+/// boundary is the whole point: a capture that succeeds locally and then loses
+/// signal must still be queued, and a capture that fails locally must not be.
+/// Enqueuing afterwards, outside the transaction, is how those two facts come
+/// apart.
+///
+/// A failed row stays put with [attempts] incremented, so the table is a
+/// record of what has not happened yet rather than a log of what was tried.
+class SyncOutbox extends Table {
+  TextColumn get id => text()();
+
+  /// 'animal', 'sighting', 'user', 'friendship', 'user_badge'.
+  TextColumn get entity => text()();
+
+  /// The row's own id, which is what makes a retry an upsert rather than a
+  /// duplicate.
+  TextColumn get entityId => text()();
+
+  /// 'upsert' or 'delete'.
+  TextColumn get op => text()();
+
+  /// The row as JSON, captured at enqueue time.
+  ///
+  /// A snapshot rather than a pointer to the live row: the queue describes
+  /// what happened, and re-reading the row at drain time would silently
+  /// rewrite history if it changed in between.
+  TextColumn get payload => text()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class SyncState extends Table {
   TextColumn get entity => text()();
   DateTimeColumn get lastSyncedAt => dateTime().nullable()();
@@ -163,6 +201,7 @@ class SyncState extends Table {
   tables: [
     Users,
     SpeciesTable,
+    SyncOutbox,
     Animals,
     Sightings,
     AnimalCharacteristics,
@@ -179,7 +218,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Spotly's first migration.
   ///
@@ -197,6 +236,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(speciesTable, speciesTable.groupName);
         await m.addColumn(animals, animals.discoveryPlace);
+      }
+      // Phase 8. Created rather than altered: the outbox is a new table, and
+      // an install upgrading from 1 gets it here having never seen it.
+      if (from < 3) {
+        await m.createTable(syncOutbox);
       }
     },
   );

@@ -1,7 +1,8 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotly/core/database/app_database.dart';
 
@@ -12,9 +13,9 @@ import 'package:spotly/core/database/app_database.dart';
 /// CREATE TABLE statements that would then have to be maintained forever.
 ///
 /// The limitation, written down so the next migration knows: this only
-/// reproduces a previous version that differs by *columns*. A future migration
-/// that adds, drops or renames a table needs drift's schema-dump tooling
-/// instead.
+/// reproduces a previous version that differs by *columns* and whole tables.
+/// A migration that RENAMES a column or changes a type needs drift's
+/// schema-dump tooling instead.
 Future<void> _writeVersion1(File file) async {
   final db = AppDatabase.forTesting(NativeDatabase(file));
 
@@ -23,6 +24,8 @@ Future<void> _writeVersion1(File file) async {
 
   await db.customStatement('ALTER TABLE species_table DROP COLUMN group_name');
   await db.customStatement('ALTER TABLE animals DROP COLUMN discovery_place');
+  // Phase 8's outbox did not exist at version 1 either.
+  await db.customStatement('DROP TABLE sync_outbox');
 
   // A row that predates the migration, so we can prove data survives it.
   await db.customStatement(
@@ -45,6 +48,21 @@ Future<Set<String>> _columns(AppDatabase db, String table) async {
   return rows.map((r) => r.data['name'] as String).toSet();
 }
 
+/// Whether SQLite actually has [table].
+///
+/// Asked of `sqlite_master` for the same reason [_columns] asks PRAGMA: a
+/// SELECT against a missing table throws, and a test that catches the throw
+/// proves nothing about which of the many ways it could have thrown happened.
+Future<bool> _hasTable(AppDatabase db, String table) async {
+  final rows = await db
+      .customSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        variables: [Variable<String>(table)],
+      )
+      .get();
+  return rows.isNotEmpty;
+}
+
 void main() {
   late Directory tmp;
   late File file;
@@ -54,7 +72,15 @@ void main() {
     file = File('${tmp.path}/spotly.sqlite');
   });
 
-  tearDown(() => tmp.deleteSync(recursive: true));
+  // Windows holds the sqlite file open briefly after close, and a failed
+  // delete in tearDown masks the real failure with a PathAccessException.
+  tearDown(() {
+    try {
+      tmp.deleteSync(recursive: true);
+    } on FileSystemException {
+      // The temp directory is the OS's problem now.
+    }
+  });
 
   test('a version-1 database gains both columns', () async {
     await _writeVersion1(file);
@@ -120,8 +146,38 @@ void main() {
     await db.customStatement('SELECT 1');
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.first, 2);
+    expect(version.data.values.first, 3);
 
+    await db.close();
+  });
+
+  test('upgrading from 1 creates the sync outbox', () async {
+    // Phase 8 adds a whole table rather than a column, so the check is against
+    // sqlite_master. An install that skipped Phase 5 entirely still has to
+    // arrive at version 3 with the outbox present, or its first capture is
+    // written locally and queued nowhere -- lost silently, which is the worst
+    // shape a sync bug can take.
+    await _writeVersion1(file);
+
+    // Checked through a RAW sqlite handle, not through drift. Drift opens
+    // lazily and runs migrations on first query, so asking it whether the
+    // table exists is what CREATES the table -- the precondition would assert
+    // the opposite of what it meant and pass anyway.
+    final raw = sqlite3.open(file.path);
+    final before = raw.select(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='sync_outbox'",
+    );
+    raw.close();
+    expect(before, isEmpty, reason: 'version 1 must not have the outbox');
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    await db.customSelect('SELECT 1').get();
+
+    expect(await _hasTable(db, 'sync_outbox'), isTrue);
+    expect(
+      await _columns(db, 'sync_outbox'),
+      containsAll(['id', 'entity', 'entity_id', 'op', 'payload', 'attempts']),
+    );
     await db.close();
   });
 }
