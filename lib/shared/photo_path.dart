@@ -27,4 +27,19 @@ abstract final class PhotoPath {
   /// not be treated as something openable with dart:io.
   static bool isRemote(String path) =>
       path.startsWith('animals/') && !path.startsWith('/');
+
+  /// Which photo path a pulled row should end up with.
+  ///
+  /// The device path always wins when there is one. They are different KINDS
+  /// of path — an absolute file on this phone versus a key in a bucket — and
+  /// the server's is the one this device cannot open. Taking it makes the
+  /// user's own discoveries lose their photos on their own phone, after a sync
+  /// that reported success.
+  ///
+  /// Pure, and tested, because the alternative is finding out by looking at a
+  /// field guide full of grey paws.
+  static String resolve({required String? local, required String? remote}) {
+    if (local != null && local.isNotEmpty && !isRemote(local)) return local;
+    return remote ?? local ?? '';
+  }
 }

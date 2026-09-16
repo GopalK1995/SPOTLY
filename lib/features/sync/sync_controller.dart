@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/repositories/sync_service.dart';
 import '../auth/auth_providers.dart';
+import '../explore/explore_providers.dart';
 import 'sync_providers.dart';
 
 /// What the app is doing about sync right now.
@@ -129,6 +130,16 @@ class SyncController extends Notifier<SyncStatus> {
       return;
     }
 
+    // Then pull, at wherever the map is looking.
+    //
+    // After the push, not before: the user's own work reaching the server
+    // matters more than other people's arriving, and on a thin connection
+    // only one of the two is going to finish.
+    var pulled = 0;
+    if (!outcome.offline) {
+      pulled = await _pullNearby();
+    }
+
     if (!ref.mounted) return;
 
     state = SyncStatus(
@@ -138,8 +149,40 @@ class SyncController extends Notifier<SyncStatus> {
           ? SyncPhase.failed
           : SyncPhase.idle,
       pending: outcome.pending,
-      lastSuccess: outcome.pushed > 0 ? DateTime.now() : state.lastSuccess,
+      lastSuccess: outcome.pushed > 0 || pulled > 0
+          ? DateTime.now()
+          : state.lastSuccess,
     );
+  }
+
+  /// Fetches other people's animals around the map's centre.
+  ///
+  /// Returns how many arrived, and invalidates the map's own query when any
+  /// did — a pull that writes rows nothing re-reads is a pull the user never
+  /// sees.
+  Future<int> _pullNearby() async {
+    try {
+      final centre = await ref.read(mapCentreProvider.future);
+      final outcome = await ref
+          .read(syncServiceProvider)
+          .pull(
+            lat: centre.lat,
+            lng: centre.lng,
+            // The same radius Explore itself searches, so the app never shows
+            // a gap between "what is near me" and "what was fetched".
+            radiusMetres: 50000,
+          );
+
+      if (outcome.pulled > 0 && ref.mounted) {
+        ref.invalidate(nearbyAnimalsProvider);
+      }
+      return outcome.pulled;
+    } on Object catch (e) {
+      // A failed pull leaves the map exactly as it was, which is a complete
+      // and usable app. It must never turn a successful push into a failure.
+      debugPrint('Pull failed: $e');
+      return 0;
+    }
   }
 }
 

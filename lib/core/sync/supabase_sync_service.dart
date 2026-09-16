@@ -121,6 +121,18 @@ class SupabaseSyncService implements SyncService {
     )..where((s) => s.id.equals(speciesId))).getSingleOrNull();
     if (known == null) return false;
 
+    // The local photo path is never overwritten by the server's.
+    //
+    // They are different KINDS of path: the device holds an absolute file
+    // path, the server holds a bucket key. Taking the server's value clobbers
+    // the only one this phone can actually open — and the symptom is the
+    // user's own discoveries losing their photos on their own device, after a
+    // sync that reported success. Found by looking at the field guide after
+    // the first pull.
+    final local = await (_db.select(
+      _db.animals,
+    )..where((a) => a.id.equals(id))).getSingleOrNull();
+
     await _db
         .into(_db.animals)
         .insertOnConflictUpdate(
@@ -128,7 +140,10 @@ class SupabaseSyncService implements SyncService {
             id: id,
             name: row['name'] as String,
             speciesId: speciesId,
-            primaryPhoto: (row['primary_photo'] as String?) ?? '',
+            primaryPhoto: PhotoPath.resolve(
+              local: local?.primaryPhoto,
+              remote: row['primary_photo'] as String?,
+            ),
             createdBy: row['created_by'] as String,
             approxLat: (row['approx_lat'] as num).toDouble(),
             approxLng: (row['approx_lng'] as num).toDouble(),

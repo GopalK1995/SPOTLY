@@ -219,4 +219,37 @@ void main() {
       expect((await SyncOutboxWriter(db).pending()).single.entity, 'photo');
     });
   });
+
+  group('which path survives a pull', () {
+    const remote = 'animals/a-1/s-1.jpg';
+
+    test('the device path always wins', () async {
+      // The worst bug of this phase. Pull overwrote the local absolute path
+      // with the bucket key, and the user's own discoveries lost their photos
+      // on their own phone -- after a sync that reported success.
+      expect(
+        PhotoPath.resolve(local: _devicePath, remote: remote),
+        _devicePath,
+      );
+    });
+
+    test('a remote path is taken when there is nothing local', () async {
+      // An animal somebody else found. This device has no file for it.
+      expect(PhotoPath.resolve(local: null, remote: remote), remote);
+      expect(PhotoPath.resolve(local: '', remote: remote), remote);
+    });
+
+    test('a local row that already holds a remote path takes the update', () {
+      // Once clobbered, a later pull should still be able to correct it.
+      expect(
+        PhotoPath.resolve(local: remote, remote: 'animals/a-1/s-2.jpg'),
+        'animals/a-1/s-2.jpg',
+      );
+    });
+
+    test('nothing anywhere is empty, not null', () {
+      // primaryPhoto is non-nullable in the schema.
+      expect(PhotoPath.resolve(local: null, remote: null), '');
+    });
+  });
 }

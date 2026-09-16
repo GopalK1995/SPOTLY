@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../shared/photo_path.dart';
 import '../../shared/sync_identity.dart';
 import '../database/app_database.dart';
 import '../database/sync_outbox_writer.dart';
@@ -35,7 +36,7 @@ class SyncBackfill {
   /// done v1 — the server kept no user row, and the only symptom was
   /// discoveries belonging to nobody. Bumping this is how a changed backfill
   /// reaches devices that already ran the old one.
-  static const marker = 'outbox_backfill_v3';
+  static const marker = 'outbox_backfill_v4';
 
   /// Queues [userId]'s own animals and sightings, once per install.
   ///
@@ -81,6 +82,32 @@ class SyncBackfill {
       final mine = await (_db.select(
         _db.animals,
       )..where((a) => a.createdBy.equals(userId))).get();
+
+      // Repair anything an earlier pull clobbered.
+      //
+      // Until this build, merging a pulled row overwrote the local absolute
+      // file path with the server's bucket key, and the owner's own
+      // discoveries stopped rendering on their own phone. The fix stops it
+      // happening again; it does not undo what already happened.
+      //
+      // The device path is recoverable because pull only ever touched
+      // `animals`: the sighting that produced the photo still holds it.
+      for (final a in mine) {
+        if (!PhotoPath.isRemote(a.primaryPhoto)) continue;
+
+        final onDisk =
+            await (_db.select(_db.sightings)
+                  ..where((s) => s.animalId.equals(a.id) & s.photo.isNotNull())
+                  ..orderBy([(s) => OrderingTerm.asc(s.observedAt)])
+                  ..limit(1))
+                .getSingleOrNull();
+
+        final recovered = onDisk?.photo;
+        if (recovered != null && !PhotoPath.isRemote(recovered)) {
+          await (_db.update(_db.animals)..where((x) => x.id.equals(a.id)))
+              .write(AnimalsCompanion(primaryPhoto: Value(recovered)));
+        }
+      }
 
       for (final a in mine) {
         if (SyncIdentity.isSeedAnimal(a.id)) continue;

@@ -8,9 +8,13 @@ import 'package:drift/native.dart';
 import 'package:spotly/core/database/app_database.dart';
 import 'package:spotly/core/sync/sync_backfill.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
+import 'package:spotly/features/explore/explore_providers.dart';
 import 'package:spotly/shared/models/spotly_user.dart';
 
+import 'package:spotly/shared/models/geo_point.dart';
+
 import 'fakes/fake_auth_repository.dart';
+import 'fakes/fake_location_service.dart';
 import 'fakes/fake_sync_service.dart';
 
 ProviderContainer _container(SyncService sync) {
@@ -24,6 +28,14 @@ ProviderContainer _container(SyncService sync) {
   final c = ProviderContainer(
     overrides: [
       syncServiceProvider.overrideWithValue(sync),
+      // The controller pulls at the map's centre after pushing, so it needs
+      // somewhere to be.
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(
+          granted: true,
+          position: const GeoPoint(lat: 12.9716, lng: 77.5946),
+        ),
+      ),
       syncBackfillProvider.overrideWithValue(SyncBackfill(db)),
       authRepositoryProvider.overrideWithValue(
         FakeAuthRepository(
@@ -163,6 +175,31 @@ void main() {
 
     expect(c.read(syncControllerProvider).phase, SyncPhase.idle);
     expect(c.read(syncControllerProvider).settled, isTrue);
+  });
+
+  test('it pulls after pushing, at the map centre', () async {
+    final sync = FakeSyncService(outcome: const SyncOutcome(pushed: 1));
+    final c = _container(sync);
+
+    await c.read(syncControllerProvider.notifier).syncNow();
+
+    expect(sync.pushes, 1);
+    expect(sync.pulls, 1, reason: 'a push with no pull leaves the map stale');
+  });
+
+  test('being offline skips the pull rather than failing twice', () async {
+    // On a thin connection the push is the one that matters: the user's own
+    // work reaching the server beats other people's arriving.
+    final sync = FakeSyncService(
+      outcome: const SyncOutcome(pending: 3, offline: true),
+    );
+    final c = _container(sync);
+
+    await c.read(syncControllerProvider.notifier).syncNow();
+
+    expect(sync.pushes, 1);
+    expect(sync.pulls, 0);
+    expect(c.read(syncControllerProvider).phase, SyncPhase.offline);
   });
 }
 

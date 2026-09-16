@@ -288,4 +288,59 @@ void main() {
 
     expect(animal.payload, contains('animals/a-old-2/s-later-photo.jpg'));
   });
+
+  test('a photo path clobbered by an earlier pull is repaired', () async {
+    // Until the resolve() fix, merging a pulled row overwrote the local
+    // absolute path with the server's bucket key, and the owner's own
+    // discoveries stopped rendering on their own phone. Stopping it happening
+    // again does not undo what already happened; this does.
+    final db = await _db();
+    await _preOutboxDiscovery(db, animalId: 'a-old-1', sightingId: 's-old-1');
+
+    // Exactly what a pull used to leave behind: the animal holding a bucket
+    // key, the sighting still holding the real file.
+    await (db.update(db.animals)..where((a) => a.id.equals('a-old-1'))).write(
+      const AnimalsCompanion(
+        primaryPhoto: Value('animals/a-old-1/s-old-1.jpg'),
+      ),
+    );
+
+    await SyncBackfill(db).run(_me);
+
+    final repaired = await (db.select(
+      db.animals,
+    )..where((a) => a.id.equals('a-old-1'))).getSingle();
+
+    expect(repaired.primaryPhoto, '/data/photos/shadow.jpg');
+  });
+
+  test('an animal with no local file is left alone', () async {
+    // Somebody else's discovery. There is no device path to recover, and
+    // inventing one would replace a working bucket key with a broken file
+    // path -- the same bug pointing the other way.
+    final db = await _db();
+    await db
+        .into(db.animals)
+        .insert(
+          AnimalsCompanion.insert(
+            id: 'a-theirs',
+            name: 'Pullo',
+            speciesId: 's1',
+            primaryPhoto: 'animals/a-theirs/s-x.jpg',
+            createdBy: _me,
+            approxLat: 12.97,
+            approxLng: 77.59,
+            lastSeenAt: DateTime(2026, 9, 10),
+            createdAt: DateTime(2026, 9, 10),
+          ),
+        );
+
+    await SyncBackfill(db).run(_me);
+
+    final after = await (db.select(
+      db.animals,
+    )..where((a) => a.id.equals('a-theirs'))).getSingle();
+
+    expect(after.primaryPhoto, 'animals/a-theirs/s-x.jpg');
+  });
 }
