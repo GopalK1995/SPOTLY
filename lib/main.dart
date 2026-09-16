@@ -19,6 +19,7 @@ import 'core/maps/openfreemap_tile_provider.dart';
 import 'core/notifications/local_notification_service.dart';
 import 'core/notifications/native_geofence_service.dart';
 import 'core/sync/supabase_sync_service.dart';
+import 'core/sync/sync_backfill.dart';
 import 'core/notifications/prefs_notification_prefs.dart';
 import 'core/onboarding/prefs_onboarding_state.dart';
 import 'core/theme/app_theme.dart';
@@ -94,6 +95,7 @@ Future<void> main() async {
       syncServiceProvider.overrideWithValue(
         SupabaseSyncService(Supabase.instance.client, db),
       ),
+      syncBackfillProvider.overrideWithValue(SyncBackfill(db)),
     ],
   );
 

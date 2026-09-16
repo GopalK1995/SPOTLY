@@ -4,11 +4,37 @@ import 'package:spotly/features/sync/sync_controller.dart';
 import 'package:spotly/features/sync/sync_providers.dart';
 import 'package:spotly/shared/repositories/sync_service.dart';
 
+import 'package:drift/native.dart';
+import 'package:spotly/core/database/app_database.dart';
+import 'package:spotly/core/sync/sync_backfill.dart';
+import 'package:spotly/features/auth/auth_providers.dart';
+import 'package:spotly/shared/models/spotly_user.dart';
+
+import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_sync_service.dart';
 
 ProviderContainer _container(SyncService sync) {
+  // The controller backfills before its first push, which needs a real
+  // database and a signed-in user. An in-memory one is enough: these tests
+  // are about the controller's own behaviour, and the backfill has its own
+  // file.
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  addTearDown(db.close);
+
   final c = ProviderContainer(
-    overrides: [syncServiceProvider.overrideWithValue(sync)],
+    overrides: [
+      syncServiceProvider.overrideWithValue(sync),
+      syncBackfillProvider.overrideWithValue(SyncBackfill(db)),
+      authRepositoryProvider.overrideWithValue(
+        FakeAuthRepository(
+          initialUser: SpotlyUser(
+            id: 'a1b2c3d4-0000-4000-8000-000000000001',
+            displayName: 'Krishna',
+            createdAt: DateTime(2026, 9, 1),
+          ),
+        ),
+      ),
+    ],
   );
   addTearDown(c.dispose);
   return c;

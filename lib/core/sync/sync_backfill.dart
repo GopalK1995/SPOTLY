@@ -1,0 +1,106 @@
+import 'package:drift/drift.dart';
+
+import '../../shared/sync_identity.dart';
+import '../database/app_database.dart';
+import '../database/sync_outbox_writer.dart';
+
+/// Queues everything that was written before the outbox existed.
+///
+/// Phase 8 made every new write queue itself. Nothing made the OLD writes
+/// queue themselves, so a device upgrading into this build had an empty outbox
+/// and a collection that had never left the phone — and the app read that
+/// empty queue and said "Backed up. Everything on this phone is saved."
+///
+/// That is the same lie `SyncPhase.unknown` was added to prevent, arriving by
+/// a different route: an empty queue means "nothing is waiting", which is only
+/// the same as "everything is saved" if everything was ever queued in the
+/// first place.
+///
+/// Found on a device by checking the server and seeing zero rows under a
+/// screen claiming otherwise.
+class SyncBackfill {
+  final AppDatabase _db;
+  late final SyncOutboxWriter _outbox = SyncOutboxWriter(_db);
+
+  SyncBackfill(this._db);
+
+  /// The `sync_state` key that records this having been done.
+  static const marker = 'outbox_backfill';
+
+  /// Queues [userId]'s own animals and sightings, once per install.
+  ///
+  /// Returns how many rows were queued. Zero on the second call, which is the
+  /// property that matters: running twice would double every row in the queue,
+  /// and while the upsert makes that harmless on the server it is a pile of
+  /// pointless uploads on a phone.
+  Future<int> run(String userId) async {
+    if (SyncIdentity.isSeedUser(userId)) return 0;
+
+    final done = await (_db.select(
+      _db.syncState,
+    )..where((s) => s.entity.equals(marker))).getSingleOrNull();
+    if (done?.lastSyncedAt != null) return 0;
+
+    var queued = 0;
+
+    // One transaction, so a backfill interrupted halfway does not leave the
+    // marker set over a partly-queued collection.
+    await _db.transaction(() async {
+      final mine = await (_db.select(
+        _db.animals,
+      )..where((a) => a.createdBy.equals(userId))).get();
+
+      for (final a in mine) {
+        if (SyncIdentity.isSeedAnimal(a.id)) continue;
+        await _outbox.animal(
+          id: a.id,
+          name: a.name,
+          speciesId: a.speciesId,
+          createdBy: a.createdBy,
+          approxLat: a.approxLat,
+          approxLng: a.approxLng,
+          primaryPhoto: a.primaryPhoto,
+          discoveryPlace: a.discoveryPlace,
+          lastSeenAt: a.lastSeenAt,
+          createdAt: a.createdAt,
+        );
+        queued++;
+      }
+
+      // Sightings are taken by user, not by animal: confirming someone else's
+      // discovery is your sighting on their animal, and it is just as much
+      // yours to back up.
+      final sightings = await (_db.select(
+        _db.sightings,
+      )..where((s) => s.userId.equals(userId))).get();
+
+      for (final s in sightings) {
+        if (SyncIdentity.isSeedAnimal(s.animalId)) continue;
+        await _outbox.sighting(
+          id: s.id,
+          animalId: s.animalId,
+          userId: s.userId,
+          lat: s.lat,
+          lng: s.lng,
+          photo: s.photo,
+          healthObservation: s.healthObservation,
+          notes: s.notes,
+          observedAt: s.observedAt,
+          createdAt: s.createdAt,
+        );
+        queued++;
+      }
+
+      await _db
+          .into(_db.syncState)
+          .insertOnConflictUpdate(
+            SyncStateCompanion.insert(
+              entity: marker,
+              lastSyncedAt: Value(DateTime.now()),
+            ),
+          );
+    });
+
+    return queued;
+  }
+}

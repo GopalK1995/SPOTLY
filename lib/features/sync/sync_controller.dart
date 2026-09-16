@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/repositories/sync_service.dart';
+import '../auth/auth_providers.dart';
 import 'sync_providers.dart';
 
 /// What the app is doing about sync right now.
@@ -102,6 +103,20 @@ class SyncController extends Notifier<SyncStatus> {
 
   Future<void> _run() async {
     if (ref.mounted) state = state.copyWith(phase: SyncPhase.running);
+
+    // Before the first push, and once per install: everything written before
+    // the outbox existed has to get INTO the outbox, or the queue stays empty
+    // and the app reports a collection as backed up that has never left the
+    // phone. Found by checking the server and seeing zero rows under a screen
+    // saying otherwise.
+    final me = ref.read(authRepositoryProvider).currentUser;
+    if (me != null) {
+      try {
+        await ref.read(syncBackfillProvider).run(me.id);
+      } on Object catch (e) {
+        debugPrint('Backfill failed: $e');
+      }
+    }
 
     SyncOutcome outcome;
     try {

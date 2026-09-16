@@ -1,0 +1,181 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/core/database/app_database.dart';
+import 'package:spotly/core/database/seed_data.dart';
+import 'package:spotly/core/database/sync_outbox_writer.dart';
+import 'package:spotly/core/sync/sync_backfill.dart';
+
+const _me = 'a1b2c3d4-0000-4000-8000-000000000001';
+
+Future<AppDatabase> _db() async {
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  await seedIfEmpty(db);
+  await db
+      .into(db.users)
+      .insert(
+        UsersCompanion.insert(
+          id: _me,
+          displayName: 'Krishna',
+          createdAt: DateTime(2026, 9, 1),
+        ),
+      );
+  addTearDown(db.close);
+  return db;
+}
+
+/// Writes an animal and a sighting the way Phase 3 did, WITHOUT touching the
+/// outbox — which is exactly the state a device upgrading into Phase 8 is in.
+Future<void> _preOutboxDiscovery(
+  AppDatabase db, {
+  required String animalId,
+  required String sightingId,
+  String owner = _me,
+}) async {
+  await db
+      .into(db.animals)
+      .insert(
+        AnimalsCompanion.insert(
+          id: animalId,
+          name: 'Shadow',
+          speciesId: 's1',
+          primaryPhoto: '/data/photos/shadow.jpg',
+          createdBy: owner,
+          approxLat: 12.97,
+          approxLng: 77.59,
+          lastSeenAt: DateTime(2026, 9, 10),
+          createdAt: DateTime(2026, 9, 10),
+          discoveryPlace: const Value('Jayanagar'),
+        ),
+      );
+  await db
+      .into(db.sightings)
+      .insert(
+        SightingsCompanion.insert(
+          id: sightingId,
+          animalId: animalId,
+          userId: owner,
+          lat: 12.97,
+          lng: 77.59,
+          observedAt: DateTime(2026, 9, 10),
+          createdAt: DateTime(2026, 9, 10),
+        ),
+      );
+}
+
+void main() {
+  test('discoveries made before the outbox existed get queued', () async {
+    // The bug this exists for. On a real device the server held zero rows
+    // while Profile said "Backed up -- everything on this phone is saved",
+    // because the queue was empty and nothing had ever put these in it.
+    final db = await _db();
+    await _preOutboxDiscovery(db, animalId: 'a-old-1', sightingId: 's-old-1');
+
+    expect(
+      await SyncOutboxWriter(db).pending(),
+      isEmpty,
+      reason: 'precondition',
+    );
+
+    final queued = await SyncBackfill(db).run(_me);
+
+    expect(queued, 2);
+    final entities = (await SyncOutboxWriter(
+      db,
+    ).pending()).map((r) => r.entity);
+    expect(entities, containsAll(['animal', 'sighting']));
+  });
+
+  test('running twice queues nothing the second time', () async {
+    // Without the marker every launch would re-queue the whole collection.
+    // The upsert makes that harmless on the server and a pile of pointless
+    // uploads on a phone.
+    final db = await _db();
+    await _preOutboxDiscovery(db, animalId: 'a-old-1', sightingId: 's-old-1');
+
+    expect(await SyncBackfill(db).run(_me), 2);
+    expect(await SyncBackfill(db).run(_me), 0);
+    expect(await SyncOutboxWriter(db).pending(), hasLength(2));
+  });
+
+  test('someone else\'s animal is not queued as mine', () async {
+    final db = await _db();
+    await _preOutboxDiscovery(
+      db,
+      animalId: 'a-theirs',
+      sightingId: 's-theirs',
+      owner: 'someone-else',
+    );
+
+    expect(await SyncBackfill(db).run(_me), 0);
+    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+  });
+
+  test('my sighting on someone else\'s animal IS queued', () async {
+    // Confirming another person's discovery is my sighting on their animal,
+    // and it is just as much mine to back up. Taking sightings by animal
+    // rather than by user would lose every confirmation I have ever made.
+    final db = await _db();
+    await _preOutboxDiscovery(
+      db,
+      animalId: 'a-theirs',
+      sightingId: 's-theirs',
+      owner: 'someone-else',
+    );
+    await db
+        .into(db.sightings)
+        .insert(
+          SightingsCompanion.insert(
+            id: 's-mine',
+            animalId: 'a-theirs',
+            userId: _me,
+            lat: 12.97,
+            lng: 77.59,
+            observedAt: DateTime(2026, 9, 11),
+            createdAt: DateTime(2026, 9, 11),
+          ),
+        );
+
+    expect(await SyncBackfill(db).run(_me), 1);
+    final queued = await SyncOutboxWriter(db).pending();
+    expect(queued.single.entity, 'sighting');
+    expect(queued.single.entityId, 's-mine');
+  });
+
+  test('the seeded collection is never queued', () async {
+    // seedIfEmpty writes 30 animals owned by invented people, and a1..a30
+    // exist with the same ids on every install.
+    final db = await _db();
+
+    expect(await SyncBackfill(db).run(_me), 0);
+    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+  });
+
+  test('a seeded user backfills nothing', () async {
+    final db = await _db();
+    expect(await SyncBackfill(db).run('seed-u-arun'), 0);
+    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+  });
+
+  test('a confirmation on a SEEDED animal is not queued', () async {
+    // The ordinary case: every animal on the map at install time is seeded,
+    // so most early confirmations point at one.
+    final db = await _db();
+    await db
+        .into(db.sightings)
+        .insert(
+          SightingsCompanion.insert(
+            id: 's-on-seed',
+            animalId: 'a7',
+            userId: _me,
+            lat: 12.97,
+            lng: 77.59,
+            observedAt: DateTime(2026, 9, 11),
+            createdAt: DateTime(2026, 9, 11),
+          ),
+        );
+
+    expect(await SyncBackfill(db).run(_me), 0);
+    expect(await SyncOutboxWriter(db).pending(), isEmpty);
+  });
+}
