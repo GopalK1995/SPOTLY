@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../shared/repositories/sync_service.dart';
+import '../../shared/photo_path.dart';
 import '../../shared/sync_identity.dart';
 import '../database/app_database.dart';
 import '../database/sync_outbox_writer.dart';
@@ -40,6 +42,7 @@ class SupabaseSyncService implements SyncService {
     final result = await OutboxDrainer(
       outbox: _outbox,
       push: (table, row) => _client.from(table).upsert(row, onConflict: 'id'),
+      pushPhoto: _uploadPhoto,
     ).drain();
 
     return SyncOutcome(
@@ -128,6 +131,34 @@ class SupabaseSyncService implements SyncService {
           ),
         );
     return true;
+  }
+
+  /// Sends one photo's bytes to Storage.
+  ///
+  /// `upsert: true` so a retry after an ambiguous failure overwrites rather
+  /// than colliding — the same reasoning as the rows' upsert, and the reason
+  /// the path is derived from ids rather than randomised.
+  Future<void> _uploadPhoto({
+    required String localPath,
+    required String storagePath,
+  }) async {
+    final file = File(localPath);
+    if (!await file.exists()) {
+      // Permanent. The discovery is already on the server; what is missing is
+      // the picture, and no amount of retrying brings a deleted file back.
+      throw StateError('photo is gone from the device: $localPath');
+    }
+
+    await _client.storage
+        .from(PhotoPath.bucket)
+        .upload(
+          storagePath,
+          file,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: true,
+          ),
+        );
   }
 
   /// cos(latitude), clamped so a pole cannot divide by zero.

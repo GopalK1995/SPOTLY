@@ -189,6 +189,8 @@ class DriftAnimalRepository implements AnimalRepository {
         discoveryPlace: animal.discoveryPlace,
         lastSeenAt: animal.lastSeenAt,
         createdAt: now,
+        // The discovery photo is this first sighting's photo.
+        photoSightingId: sighting.photoPath == null ? null : sighting.id,
       );
       await _outbox.sighting(
         id: sighting.id,
@@ -202,6 +204,17 @@ class DriftAnimalRepository implements AnimalRepository {
         observedAt: sighting.observedAt,
         createdAt: now,
       );
+
+      // Last, so the queue's order puts the bytes after both rows.
+      final photo = sighting.photoPath;
+      if (photo != null) {
+        await _outbox.photo(
+          animalId: animal.id,
+          sightingId: sighting.id,
+          userId: sighting.userId,
+          localPath: photo,
+        );
+      }
     });
   }
 
@@ -249,6 +262,16 @@ class DriftAnimalRepository implements AnimalRepository {
         observedAt: sighting.observedAt,
         createdAt: DateTime.now(),
       );
+
+      final photo = sighting.photoPath;
+      if (photo != null) {
+        await _outbox.photo(
+          animalId: sighting.animalId,
+          sightingId: sighting.id,
+          userId: sighting.userId,
+          localPath: photo,
+        );
+      }
     });
   }
 

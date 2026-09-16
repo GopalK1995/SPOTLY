@@ -3,11 +3,22 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../database/app_database.dart';
 import '../database/sync_outbox_writer.dart';
 
 /// Sends one row to one table. The only part of draining that touches a
 /// network, kept to one function so everything else here is testable offline.
 typedef PushRow = Future<void> Function(String table, Map<String, Object?> row);
+
+/// Uploads one file's bytes to one storage path.
+///
+/// Separate from [PushRow] because a photo is not a row: it has no table, it
+/// can fail for reasons a row cannot (the file is gone), and it is the one
+/// thing in the queue whose payload is a pointer rather than the data itself.
+typedef PushPhoto = Future<void> Function({
+  required String localPath,
+  required String storagePath,
+});
 
 /// Which Postgres table each outbox entity lands in.
 const _tables = {
@@ -44,6 +55,11 @@ class OutboxDrainer {
   final SyncOutboxWriter outbox;
   final PushRow push;
 
+  /// Null in tests that only care about rows. A photo row then fails rather
+  /// than silently succeeding, which is the honest default: a drainer with no
+  /// way to upload has not uploaded anything.
+  final PushPhoto? pushPhoto;
+
   /// How many failures a row may collect before it stops being retried on
   /// every single drain.
   ///
@@ -54,7 +70,11 @@ class OutboxDrainer {
   /// after it ever syncs.
   static const maxAttempts = 5;
 
-  const OutboxDrainer({required this.outbox, required this.push});
+  const OutboxDrainer({
+    required this.outbox,
+    required this.push,
+    this.pushPhoto,
+  });
 
   Future<DrainResult> drain() async {
     final pending = await outbox.pending();
@@ -65,6 +85,15 @@ class OutboxDrainer {
 
     for (final row in pending) {
       if (row.attempts >= maxAttempts) continue;
+
+      if (row.entity == 'photo') {
+        if (await _sendPhoto(row)) {
+          sent++;
+        } else {
+          failed++;
+        }
+        continue;
+      }
 
       final table = _tables[row.entity];
       if (table == null) {
@@ -96,6 +125,32 @@ class OutboxDrainer {
     }
 
     return DrainResult(sent: sent, failed: failed);
+  }
+
+  /// Uploads one photo. Returns whether it left the queue.
+  Future<bool> _sendPhoto(SyncOutboxData row) async {
+    final upload = pushPhoto;
+    if (upload == null) {
+      await outbox.markFailed(row.id, 'no photo transport');
+      return false;
+    }
+
+    final payload = jsonDecode(row.payload) as Map<String, Object?>;
+    try {
+      await upload(
+        localPath: payload['local_path']! as String,
+        storagePath: payload['storage_path']! as String,
+      );
+      await outbox.markSent(row.id);
+      return true;
+    } on Object catch (e) {
+      // A missing file is permanent, not transient, so it is allowed to burn
+      // its attempts and stop. The discovery itself is already on the server;
+      // what is lost is the picture, and retrying forever will not bring a
+      // deleted file back.
+      await outbox.markFailed(row.id, e.toString());
+      return false;
+    }
   }
 
   /// Whether this failure is the network rather than the request.

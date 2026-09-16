@@ -65,8 +65,14 @@ void main() {
     );
 
     final queued = await _queue(db);
-    expect(queued.map((r) => r.entity), containsAll(['animal', 'sighting']));
-    expect(queued, hasLength(2));
+    // Three: the animal, its sighting, and the photo's bytes. The fixture
+    // carries a photo, and a photo is its own queue entry so that it can be
+    // uploaded after the rows it belongs to.
+    expect(
+      queued.map((r) => r.entity),
+      containsAll(['animal', 'sighting', 'photo']),
+    );
+    expect(queued, hasLength(3));
   });
 
   test('the queued animal carries only the fuzzed position', () async {
@@ -112,16 +118,18 @@ void main() {
       animal: _animal('a-real-1'),
       sighting: _sighting('s-real-1', 'a-real-1'),
     );
-    await SyncOutboxWriter(db).markSent((await _queue(db)).first.id);
-    await SyncOutboxWriter(db).markSent((await _queue(db)).first.id);
+    for (final row in await _queue(db)) {
+      await SyncOutboxWriter(db).markSent(row.id);
+    }
     expect(await _queue(db), isEmpty, reason: 'precondition');
 
     await DriftAnimalRepository(db)
         .confirmSighting(_sighting('s-real-2', 'a-real-1'));
 
     final queued = await _queue(db);
-    expect(queued, hasLength(1));
-    expect(queued.single.entity, 'sighting');
+    // The sighting and its photo. NOT the animal: confirming does not make
+    // someone else's discovery yours, and the server would reject it.
+    expect(queued.map((r) => r.entity), ['sighting', 'photo']);
   });
 
   group('nothing seeded ever reaches the queue', () {

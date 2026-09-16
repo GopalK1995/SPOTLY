@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../shared/photo_path.dart';
 import '../../shared/sync_identity.dart';
 import 'app_database.dart';
 
@@ -64,6 +65,11 @@ class SyncOutboxWriter {
     String? discoveryPlace,
     required DateTime lastSeenAt,
     required DateTime createdAt,
+
+    /// The sighting whose photo becomes this animal's cover. Null when the
+    /// caller has no photo to offer, which leaves `primary_photo` empty rather
+    /// than pointing at a device path no other phone can open.
+    String? photoSightingId,
   }) async {
     if (SyncIdentity.mustNotSync(userId: createdBy, animalId: id)) return;
 
@@ -79,7 +85,12 @@ class SyncOutboxWriter {
         // stored on the device, so there is nothing finer here to leak.
         'approx_lat': approxLat,
         'approx_lng': approxLng,
-        'primary_photo': primaryPhoto,
+        // The SERVER path, never the device path. `/data/user/0/...` means
+        // nothing to anyone else, and storing it would give every other phone
+        // a broken image with a plausible-looking value in the column.
+        'primary_photo': photoSightingId == null
+            ? null
+            : PhotoPath.forSighting(id, photoSightingId),
         'discovery_place': discoveryPlace,
         'last_seen_at': _time(lastSeenAt),
         'created_at': _time(createdAt),
@@ -111,11 +122,35 @@ class SyncOutboxWriter {
         'user_id': userId,
         'lat': lat,
         'lng': lng,
-        'photo': photo,
+        'photo': photo == null ? null : PhotoPath.forSighting(animalId, id),
         'health_observation': healthObservation,
         'notes': notes,
         'observed_at': _time(observedAt),
         'created_at': _time(createdAt),
+      },
+    );
+  }
+
+  /// Queues a photo's bytes for upload.
+  ///
+  /// Separate from the row, and enqueued after it, because a discovery with a
+  /// missing photo is still a discovery while a photo with no discovery is an
+  /// orphan nobody will ever collect. The queue is ordered, so "after" is
+  /// guaranteed rather than hoped for.
+  Future<void> photo({
+    required String animalId,
+    required String sightingId,
+    required String userId,
+    required String localPath,
+  }) async {
+    if (SyncIdentity.mustNotSync(userId: userId, animalId: animalId)) return;
+
+    await _enqueue(
+      entity: 'photo',
+      entityId: sightingId,
+      payload: {
+        'local_path': localPath,
+        'storage_path': PhotoPath.forSighting(animalId, sightingId),
       },
     );
   }
