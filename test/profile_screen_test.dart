@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/features/progress/progress_providers.dart';
+
+import 'fakes/fake_progress_repository.dart';
 import 'package:spotly/features/auth/auth_providers.dart';
 import 'package:spotly/features/discoveries/collection_providers.dart';
 import 'package:spotly/features/notifications/notification_providers.dart';
@@ -67,8 +70,10 @@ Widget _app({
   bool signedOut = false,
   List<EarnedBadge> badges = const [],
   FakeAuthRepository? auth,
+  FakeProgressRepository? progress0,
 }) {
   final user = signedOut ? null : _me;
+  final progress = progress0 ?? FakeProgressRepository();
   final repo = FakeCollectionRepository(result: _summary(), badges: badges);
   return ProviderScope(
     overrides: [
@@ -76,6 +81,7 @@ Widget _app({
         auth ?? FakeAuthRepository(initialUser: user),
       ),
       collectionRepositoryProvider.overrideWithValue(repo),
+      progressRepositoryProvider.overrideWithValue(progress),
       // badgesProvider runs the milestone watcher as a side effect.
       notificationServiceProvider.overrideWithValue(FakeNotificationService()),
       notificationPrefsProvider.overrideWithValue(FakeNotificationPrefs()),

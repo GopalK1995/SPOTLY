@@ -2,6 +2,9 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spotly/features/progress/progress_providers.dart';
+
+import 'fakes/fake_progress_repository.dart';
 import 'package:spotly/shared/widgets/spotly_button.dart';
 import 'package:spotly/core/database/app_database.dart';
 import 'package:spotly/core/database/drift_animal_repository.dart';
@@ -31,10 +34,16 @@ Future<void> _drainSlowFix(WidgetTester tester) =>
 /// The real constructors, read from `test/fakes/`:
 /// `FakeAuthRepository({SpotlyUser? initialUser, SpotlyUser? signInResult})`
 /// and `FakeLocationService({required bool granted, GeoPoint? position})`.
-Widget _app(AppDatabase db, {Duration locationDelay = Duration.zero}) =>
-    ProviderScope(
+Widget _app(
+  AppDatabase db, {
+  Duration locationDelay = Duration.zero,
+  FakeProgressRepository? progress0,
+}) {
+  final progress = progress0 ?? FakeProgressRepository();
+  return ProviderScope(
       overrides: [
         animalRepositoryProvider.overrideWithValue(DriftAnimalRepository(db)),
+        progressRepositoryProvider.overrideWithValue(progress),
         authRepositoryProvider.overrideWithValue(
           FakeAuthRepository(
             initialUser: SpotlyUser(
@@ -53,7 +62,8 @@ Widget _app(AppDatabase db, {Duration locationDelay = Duration.zero}) =>
         ),
       ],
       child: const MaterialApp(home: AnimalCardScreen(animalId: 'a1')),
-    );
+  );
+}
 
 /// A seeded in-memory database, closed when the test ends.
 ///
@@ -293,5 +303,39 @@ void main() {
     expect(written.location.lat, closeTo(animal.approxLocation.lat, 1e-9));
     expect(written.location.lng, closeTo(animal.approxLocation.lng, 1e-9));
     await _drainSlowFix(tester);
+  });
+
+  testWidgets('confirming awards XP for the sighting that was written', (
+    tester,
+  ) async {
+    // The award is a separate call from the write, so nothing in the type
+    // system ties them together: reordering the save, or an early return,
+    // silently stops XP being paid while every other test stays green.
+    //
+    // It asserts the ID too. The sighting id used to be generated twice --
+    // once for the row, once for the ledger -- which filed the XP under a
+    // sighting that did not exist and made the award impossible to undo.
+    final db = await _db();
+    final progress = FakeProgressRepository();
+    await tester.pumpWidget(_app(db, progress0: progress));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('I found').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Healthy').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Save').first);
+    await tester.pumpAndSettle();
+
+    expect(progress.confirmations, hasLength(1));
+    expect(progress.confirmations.single.animalId, 'a1');
+    expect(progress.confirmations.single.userId, 'u1');
+
+    final written = await db.select(db.sightings).get();
+    expect(
+      written.map((s) => s.id),
+      contains(progress.confirmations.single.sightingId),
+      reason: 'the XP must be filed under a sighting that really exists',
+    );
   });
 }

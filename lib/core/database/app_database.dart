@@ -190,6 +190,101 @@ class SyncOutbox extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Every XP and seed a user has ever earned, one row per event.
+///
+/// A ledger rather than two running totals on the user row, for three
+/// reasons that each cost something to learn elsewhere:
+///
+/// 1. **A total is unrepairable.** If a bug awards XP twice, a counter has no
+///    way back; a ledger has a duplicate row you can see and delete.
+/// 2. **[id] is derived from what caused it**, so awarding the same thing
+///    twice writes the same primary key and the second write is a no-op. That
+///    is what makes "+20 XP for confirming this sighting" safe to call from a
+///    retry, a resync, or a double tap.
+/// 3. The profile screen wants a history ("where did this week's XP come
+///    from"), and a counter cannot answer it.
+///
+/// Append-only. Nothing in the app updates or deletes a row here.
+class RewardLedger extends Table {
+  /// Deterministic: `'<currency>:<reason>:<refId>'`. See [SpotlyRewards].
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+
+  /// 'xp' or 'seed'. One table rather than two: the shape is identical and
+  /// the sum is the same query with a different WHERE.
+  TextColumn get currency => text()();
+
+  IntColumn get amount => integer()();
+
+  /// Why it was earned: 'discovery', 'confirmation', 'quest', 'badge',
+  /// 'streak'. Shown to the user, so it is a closed set, not free text.
+  TextColumn get reason => text()();
+
+  /// What earned it -- an animal id, sighting id, quest id, badge id. Part of
+  /// the primary key through [id], which is what makes awards idempotent.
+  TextColumn get refId => text().nullable()();
+
+  DateTimeColumn get earnedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One row per local calendar day the user did something.
+///
+/// The streak reads this, and nothing else. Deriving it from sighting
+/// timestamps instead would mean recomputing local calendar days from UTC
+/// instants on every profile build, across a timezone the user may have
+/// travelled through -- see [CalendarDay] for why that arithmetic is a trap.
+/// Writing the day down once, at the moment it happens, in the zone the phone
+/// was actually in, is both cheaper and correct.
+class DailyActivity extends Table {
+  TextColumn get userId => text()();
+
+  /// `YYYY-MM-DD`, local. Text so it sorts as a date and reads as one.
+  TextColumn get day => text()();
+
+  IntColumn get finds => integer().withDefault(const Constant(0))();
+  IntColumn get confirms => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {userId, day};
+}
+
+/// The three quests offered on a given day, and their progress.
+///
+/// Rows, not computed on the fly, because a quest the user has half finished
+/// has to survive a restart, and because "they expire quietly" means an old
+/// day's unfinished quests stay in the table as history rather than being
+/// deleted at midnight.
+@DataClassName('QuestRow')
+class Quests extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+
+  /// The day it belongs to, `YYYY-MM-DD`. A quest from an earlier day is
+  /// over, whatever its progress.
+  TextColumn get day => text()();
+
+  /// 'find', 'confirm', 'new_area', 'category'.
+  TextColumn get kind => text()();
+
+  /// The category or area this quest is about, when its [kind] needs one.
+  TextColumn get subject => text().nullable()();
+
+  IntColumn get target => integer()();
+  IntColumn get progress => integer().withDefault(const Constant(0))();
+  IntColumn get xpReward => integer()();
+  IntColumn get seedReward => integer()();
+
+  /// When the reward was taken. Null means earned-but-unclaimed, which is a
+  /// different screen state from unfinished.
+  DateTimeColumn get claimedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class SyncState extends Table {
   TextColumn get entity => text()();
   DateTimeColumn get lastSyncedAt => dateTime().nullable()();
@@ -211,6 +306,9 @@ class SyncState extends Table {
     Reports,
     PendingUploads,
     SyncState,
+    RewardLedger,
+    DailyActivity,
+    Quests,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -218,7 +316,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// Spotly's first migration.
   ///
@@ -241,6 +339,14 @@ class AppDatabase extends _$AppDatabase {
       // an install upgrading from 1 gets it here having never seen it.
       if (from < 3) {
         await m.createTable(syncOutbox);
+      }
+      // The gamification ledger. Three new tables, so created rather than
+      // altered; an install upgrading from any earlier version lands here
+      // having never seen them.
+      if (from < 4) {
+        await m.createTable(rewardLedger);
+        await m.createTable(dailyActivity);
+        await m.createTable(quests);
       }
     },
     // SQLite does not enforce foreign keys unless asked, per connection, and

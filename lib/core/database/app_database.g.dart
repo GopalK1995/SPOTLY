@@ -5139,6 +5139,1386 @@ class SyncStateCompanion extends UpdateCompanion<SyncStateData> {
   }
 }
 
+class $RewardLedgerTable extends RewardLedger
+    with TableInfo<$RewardLedgerTable, RewardLedgerData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RewardLedgerTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _refIdMeta = const VerificationMeta('refId');
+  @override
+  late final GeneratedColumn<String> refId = GeneratedColumn<String>(
+    'ref_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _earnedAtMeta = const VerificationMeta(
+    'earnedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> earnedAt = GeneratedColumn<DateTime>(
+    'earned_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    currency,
+    amount,
+    reason,
+    refId,
+    earnedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reward_ledger';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RewardLedgerData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reasonMeta);
+    }
+    if (data.containsKey('ref_id')) {
+      context.handle(
+        _refIdMeta,
+        refId.isAcceptableOrUnknown(data['ref_id']!, _refIdMeta),
+      );
+    }
+    if (data.containsKey('earned_at')) {
+      context.handle(
+        _earnedAtMeta,
+        earnedAt.isAcceptableOrUnknown(data['earned_at']!, _earnedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_earnedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RewardLedgerData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RewardLedgerData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      )!,
+      refId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref_id'],
+      ),
+      earnedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}earned_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RewardLedgerTable createAlias(String alias) {
+    return $RewardLedgerTable(attachedDatabase, alias);
+  }
+}
+
+class RewardLedgerData extends DataClass
+    implements Insertable<RewardLedgerData> {
+  /// Deterministic: `'<currency>:<reason>:<refId>'`. See [SpotlyRewards].
+  final String id;
+  final String userId;
+
+  /// 'xp' or 'seed'. One table rather than two: the shape is identical and
+  /// the sum is the same query with a different WHERE.
+  final String currency;
+  final int amount;
+
+  /// Why it was earned: 'discovery', 'confirmation', 'quest', 'badge',
+  /// 'streak'. Shown to the user, so it is a closed set, not free text.
+  final String reason;
+
+  /// What earned it -- an animal id, sighting id, quest id, badge id. Part of
+  /// the primary key through [id], which is what makes awards idempotent.
+  final String? refId;
+  final DateTime earnedAt;
+  const RewardLedgerData({
+    required this.id,
+    required this.userId,
+    required this.currency,
+    required this.amount,
+    required this.reason,
+    this.refId,
+    required this.earnedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['currency'] = Variable<String>(currency);
+    map['amount'] = Variable<int>(amount);
+    map['reason'] = Variable<String>(reason);
+    if (!nullToAbsent || refId != null) {
+      map['ref_id'] = Variable<String>(refId);
+    }
+    map['earned_at'] = Variable<DateTime>(earnedAt);
+    return map;
+  }
+
+  RewardLedgerCompanion toCompanion(bool nullToAbsent) {
+    return RewardLedgerCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      currency: Value(currency),
+      amount: Value(amount),
+      reason: Value(reason),
+      refId: refId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refId),
+      earnedAt: Value(earnedAt),
+    );
+  }
+
+  factory RewardLedgerData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RewardLedgerData(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      currency: serializer.fromJson<String>(json['currency']),
+      amount: serializer.fromJson<int>(json['amount']),
+      reason: serializer.fromJson<String>(json['reason']),
+      refId: serializer.fromJson<String?>(json['refId']),
+      earnedAt: serializer.fromJson<DateTime>(json['earnedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'currency': serializer.toJson<String>(currency),
+      'amount': serializer.toJson<int>(amount),
+      'reason': serializer.toJson<String>(reason),
+      'refId': serializer.toJson<String?>(refId),
+      'earnedAt': serializer.toJson<DateTime>(earnedAt),
+    };
+  }
+
+  RewardLedgerData copyWith({
+    String? id,
+    String? userId,
+    String? currency,
+    int? amount,
+    String? reason,
+    Value<String?> refId = const Value.absent(),
+    DateTime? earnedAt,
+  }) => RewardLedgerData(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    currency: currency ?? this.currency,
+    amount: amount ?? this.amount,
+    reason: reason ?? this.reason,
+    refId: refId.present ? refId.value : this.refId,
+    earnedAt: earnedAt ?? this.earnedAt,
+  );
+  RewardLedgerData copyWithCompanion(RewardLedgerCompanion data) {
+    return RewardLedgerData(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      refId: data.refId.present ? data.refId.value : this.refId,
+      earnedAt: data.earnedAt.present ? data.earnedAt.value : this.earnedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RewardLedgerData(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('currency: $currency, ')
+          ..write('amount: $amount, ')
+          ..write('reason: $reason, ')
+          ..write('refId: $refId, ')
+          ..write('earnedAt: $earnedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, userId, currency, amount, reason, refId, earnedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RewardLedgerData &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.currency == this.currency &&
+          other.amount == this.amount &&
+          other.reason == this.reason &&
+          other.refId == this.refId &&
+          other.earnedAt == this.earnedAt);
+}
+
+class RewardLedgerCompanion extends UpdateCompanion<RewardLedgerData> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> currency;
+  final Value<int> amount;
+  final Value<String> reason;
+  final Value<String?> refId;
+  final Value<DateTime> earnedAt;
+  final Value<int> rowid;
+  const RewardLedgerCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.refId = const Value.absent(),
+    this.earnedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RewardLedgerCompanion.insert({
+    required String id,
+    required String userId,
+    required String currency,
+    required int amount,
+    required String reason,
+    this.refId = const Value.absent(),
+    required DateTime earnedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       currency = Value(currency),
+       amount = Value(amount),
+       reason = Value(reason),
+       earnedAt = Value(earnedAt);
+  static Insertable<RewardLedgerData> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? currency,
+    Expression<int>? amount,
+    Expression<String>? reason,
+    Expression<String>? refId,
+    Expression<DateTime>? earnedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (currency != null) 'currency': currency,
+      if (amount != null) 'amount': amount,
+      if (reason != null) 'reason': reason,
+      if (refId != null) 'ref_id': refId,
+      if (earnedAt != null) 'earned_at': earnedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RewardLedgerCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? currency,
+    Value<int>? amount,
+    Value<String>? reason,
+    Value<String?>? refId,
+    Value<DateTime>? earnedAt,
+    Value<int>? rowid,
+  }) {
+    return RewardLedgerCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      currency: currency ?? this.currency,
+      amount: amount ?? this.amount,
+      reason: reason ?? this.reason,
+      refId: refId ?? this.refId,
+      earnedAt: earnedAt ?? this.earnedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (refId.present) {
+      map['ref_id'] = Variable<String>(refId.value);
+    }
+    if (earnedAt.present) {
+      map['earned_at'] = Variable<DateTime>(earnedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RewardLedgerCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('currency: $currency, ')
+          ..write('amount: $amount, ')
+          ..write('reason: $reason, ')
+          ..write('refId: $refId, ')
+          ..write('earnedAt: $earnedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyActivityTable extends DailyActivity
+    with TableInfo<$DailyActivityTable, DailyActivityData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyActivityTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _findsMeta = const VerificationMeta('finds');
+  @override
+  late final GeneratedColumn<int> finds = GeneratedColumn<int>(
+    'finds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _confirmsMeta = const VerificationMeta(
+    'confirms',
+  );
+  @override
+  late final GeneratedColumn<int> confirms = GeneratedColumn<int>(
+    'confirms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [userId, day, finds, confirms];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_activity';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyActivityData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('finds')) {
+      context.handle(
+        _findsMeta,
+        finds.isAcceptableOrUnknown(data['finds']!, _findsMeta),
+      );
+    }
+    if (data.containsKey('confirms')) {
+      context.handle(
+        _confirmsMeta,
+        confirms.isAcceptableOrUnknown(data['confirms']!, _confirmsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId, day};
+  @override
+  DailyActivityData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyActivityData(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      finds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finds'],
+      )!,
+      confirms: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}confirms'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyActivityTable createAlias(String alias) {
+    return $DailyActivityTable(attachedDatabase, alias);
+  }
+}
+
+class DailyActivityData extends DataClass
+    implements Insertable<DailyActivityData> {
+  final String userId;
+
+  /// `YYYY-MM-DD`, local. Text so it sorts as a date and reads as one.
+  final String day;
+  final int finds;
+  final int confirms;
+  const DailyActivityData({
+    required this.userId,
+    required this.day,
+    required this.finds,
+    required this.confirms,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['day'] = Variable<String>(day);
+    map['finds'] = Variable<int>(finds);
+    map['confirms'] = Variable<int>(confirms);
+    return map;
+  }
+
+  DailyActivityCompanion toCompanion(bool nullToAbsent) {
+    return DailyActivityCompanion(
+      userId: Value(userId),
+      day: Value(day),
+      finds: Value(finds),
+      confirms: Value(confirms),
+    );
+  }
+
+  factory DailyActivityData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyActivityData(
+      userId: serializer.fromJson<String>(json['userId']),
+      day: serializer.fromJson<String>(json['day']),
+      finds: serializer.fromJson<int>(json['finds']),
+      confirms: serializer.fromJson<int>(json['confirms']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'day': serializer.toJson<String>(day),
+      'finds': serializer.toJson<int>(finds),
+      'confirms': serializer.toJson<int>(confirms),
+    };
+  }
+
+  DailyActivityData copyWith({
+    String? userId,
+    String? day,
+    int? finds,
+    int? confirms,
+  }) => DailyActivityData(
+    userId: userId ?? this.userId,
+    day: day ?? this.day,
+    finds: finds ?? this.finds,
+    confirms: confirms ?? this.confirms,
+  );
+  DailyActivityData copyWithCompanion(DailyActivityCompanion data) {
+    return DailyActivityData(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      day: data.day.present ? data.day.value : this.day,
+      finds: data.finds.present ? data.finds.value : this.finds,
+      confirms: data.confirms.present ? data.confirms.value : this.confirms,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyActivityData(')
+          ..write('userId: $userId, ')
+          ..write('day: $day, ')
+          ..write('finds: $finds, ')
+          ..write('confirms: $confirms')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(userId, day, finds, confirms);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyActivityData &&
+          other.userId == this.userId &&
+          other.day == this.day &&
+          other.finds == this.finds &&
+          other.confirms == this.confirms);
+}
+
+class DailyActivityCompanion extends UpdateCompanion<DailyActivityData> {
+  final Value<String> userId;
+  final Value<String> day;
+  final Value<int> finds;
+  final Value<int> confirms;
+  final Value<int> rowid;
+  const DailyActivityCompanion({
+    this.userId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.finds = const Value.absent(),
+    this.confirms = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyActivityCompanion.insert({
+    required String userId,
+    required String day,
+    this.finds = const Value.absent(),
+    this.confirms = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       day = Value(day);
+  static Insertable<DailyActivityData> custom({
+    Expression<String>? userId,
+    Expression<String>? day,
+    Expression<int>? finds,
+    Expression<int>? confirms,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (day != null) 'day': day,
+      if (finds != null) 'finds': finds,
+      if (confirms != null) 'confirms': confirms,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyActivityCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? day,
+    Value<int>? finds,
+    Value<int>? confirms,
+    Value<int>? rowid,
+  }) {
+    return DailyActivityCompanion(
+      userId: userId ?? this.userId,
+      day: day ?? this.day,
+      finds: finds ?? this.finds,
+      confirms: confirms ?? this.confirms,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (finds.present) {
+      map['finds'] = Variable<int>(finds.value);
+    }
+    if (confirms.present) {
+      map['confirms'] = Variable<int>(confirms.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyActivityCompanion(')
+          ..write('userId: $userId, ')
+          ..write('day: $day, ')
+          ..write('finds: $finds, ')
+          ..write('confirms: $confirms, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuestsTable extends Quests with TableInfo<$QuestsTable, QuestRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subjectMeta = const VerificationMeta(
+    'subject',
+  );
+  @override
+  late final GeneratedColumn<String> subject = GeneratedColumn<String>(
+    'subject',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<int> target = GeneratedColumn<int>(
+    'target',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _progressMeta = const VerificationMeta(
+    'progress',
+  );
+  @override
+  late final GeneratedColumn<int> progress = GeneratedColumn<int>(
+    'progress',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _xpRewardMeta = const VerificationMeta(
+    'xpReward',
+  );
+  @override
+  late final GeneratedColumn<int> xpReward = GeneratedColumn<int>(
+    'xp_reward',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seedRewardMeta = const VerificationMeta(
+    'seedReward',
+  );
+  @override
+  late final GeneratedColumn<int> seedReward = GeneratedColumn<int>(
+    'seed_reward',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _claimedAtMeta = const VerificationMeta(
+    'claimedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> claimedAt = GeneratedColumn<DateTime>(
+    'claimed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    day,
+    kind,
+    subject,
+    target,
+    progress,
+    xpReward,
+    seedReward,
+    claimedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quests';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuestRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('subject')) {
+      context.handle(
+        _subjectMeta,
+        subject.isAcceptableOrUnknown(data['subject']!, _subjectMeta),
+      );
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetMeta);
+    }
+    if (data.containsKey('progress')) {
+      context.handle(
+        _progressMeta,
+        progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
+      );
+    }
+    if (data.containsKey('xp_reward')) {
+      context.handle(
+        _xpRewardMeta,
+        xpReward.isAcceptableOrUnknown(data['xp_reward']!, _xpRewardMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_xpRewardMeta);
+    }
+    if (data.containsKey('seed_reward')) {
+      context.handle(
+        _seedRewardMeta,
+        seedReward.isAcceptableOrUnknown(data['seed_reward']!, _seedRewardMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seedRewardMeta);
+    }
+    if (data.containsKey('claimed_at')) {
+      context.handle(
+        _claimedAtMeta,
+        claimedAt.isAcceptableOrUnknown(data['claimed_at']!, _claimedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuestRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      subject: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject'],
+      ),
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target'],
+      )!,
+      progress: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress'],
+      )!,
+      xpReward: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}xp_reward'],
+      )!,
+      seedReward: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seed_reward'],
+      )!,
+      claimedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}claimed_at'],
+      ),
+    );
+  }
+
+  @override
+  $QuestsTable createAlias(String alias) {
+    return $QuestsTable(attachedDatabase, alias);
+  }
+}
+
+class QuestRow extends DataClass implements Insertable<QuestRow> {
+  final String id;
+  final String userId;
+
+  /// The day it belongs to, `YYYY-MM-DD`. A quest from an earlier day is
+  /// over, whatever its progress.
+  final String day;
+
+  /// 'find', 'confirm', 'new_area', 'category'.
+  final String kind;
+
+  /// The category or area this quest is about, when its [kind] needs one.
+  final String? subject;
+  final int target;
+  final int progress;
+  final int xpReward;
+  final int seedReward;
+
+  /// When the reward was taken. Null means earned-but-unclaimed, which is a
+  /// different screen state from unfinished.
+  final DateTime? claimedAt;
+  const QuestRow({
+    required this.id,
+    required this.userId,
+    required this.day,
+    required this.kind,
+    this.subject,
+    required this.target,
+    required this.progress,
+    required this.xpReward,
+    required this.seedReward,
+    this.claimedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['day'] = Variable<String>(day);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || subject != null) {
+      map['subject'] = Variable<String>(subject);
+    }
+    map['target'] = Variable<int>(target);
+    map['progress'] = Variable<int>(progress);
+    map['xp_reward'] = Variable<int>(xpReward);
+    map['seed_reward'] = Variable<int>(seedReward);
+    if (!nullToAbsent || claimedAt != null) {
+      map['claimed_at'] = Variable<DateTime>(claimedAt);
+    }
+    return map;
+  }
+
+  QuestsCompanion toCompanion(bool nullToAbsent) {
+    return QuestsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      day: Value(day),
+      kind: Value(kind),
+      subject: subject == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subject),
+      target: Value(target),
+      progress: Value(progress),
+      xpReward: Value(xpReward),
+      seedReward: Value(seedReward),
+      claimedAt: claimedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claimedAt),
+    );
+  }
+
+  factory QuestRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestRow(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      day: serializer.fromJson<String>(json['day']),
+      kind: serializer.fromJson<String>(json['kind']),
+      subject: serializer.fromJson<String?>(json['subject']),
+      target: serializer.fromJson<int>(json['target']),
+      progress: serializer.fromJson<int>(json['progress']),
+      xpReward: serializer.fromJson<int>(json['xpReward']),
+      seedReward: serializer.fromJson<int>(json['seedReward']),
+      claimedAt: serializer.fromJson<DateTime?>(json['claimedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'day': serializer.toJson<String>(day),
+      'kind': serializer.toJson<String>(kind),
+      'subject': serializer.toJson<String?>(subject),
+      'target': serializer.toJson<int>(target),
+      'progress': serializer.toJson<int>(progress),
+      'xpReward': serializer.toJson<int>(xpReward),
+      'seedReward': serializer.toJson<int>(seedReward),
+      'claimedAt': serializer.toJson<DateTime?>(claimedAt),
+    };
+  }
+
+  QuestRow copyWith({
+    String? id,
+    String? userId,
+    String? day,
+    String? kind,
+    Value<String?> subject = const Value.absent(),
+    int? target,
+    int? progress,
+    int? xpReward,
+    int? seedReward,
+    Value<DateTime?> claimedAt = const Value.absent(),
+  }) => QuestRow(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    day: day ?? this.day,
+    kind: kind ?? this.kind,
+    subject: subject.present ? subject.value : this.subject,
+    target: target ?? this.target,
+    progress: progress ?? this.progress,
+    xpReward: xpReward ?? this.xpReward,
+    seedReward: seedReward ?? this.seedReward,
+    claimedAt: claimedAt.present ? claimedAt.value : this.claimedAt,
+  );
+  QuestRow copyWithCompanion(QuestsCompanion data) {
+    return QuestRow(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      day: data.day.present ? data.day.value : this.day,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      subject: data.subject.present ? data.subject.value : this.subject,
+      target: data.target.present ? data.target.value : this.target,
+      progress: data.progress.present ? data.progress.value : this.progress,
+      xpReward: data.xpReward.present ? data.xpReward.value : this.xpReward,
+      seedReward: data.seedReward.present
+          ? data.seedReward.value
+          : this.seedReward,
+      claimedAt: data.claimedAt.present ? data.claimedAt.value : this.claimedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestRow(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('day: $day, ')
+          ..write('kind: $kind, ')
+          ..write('subject: $subject, ')
+          ..write('target: $target, ')
+          ..write('progress: $progress, ')
+          ..write('xpReward: $xpReward, ')
+          ..write('seedReward: $seedReward, ')
+          ..write('claimedAt: $claimedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    day,
+    kind,
+    subject,
+    target,
+    progress,
+    xpReward,
+    seedReward,
+    claimedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestRow &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.day == this.day &&
+          other.kind == this.kind &&
+          other.subject == this.subject &&
+          other.target == this.target &&
+          other.progress == this.progress &&
+          other.xpReward == this.xpReward &&
+          other.seedReward == this.seedReward &&
+          other.claimedAt == this.claimedAt);
+}
+
+class QuestsCompanion extends UpdateCompanion<QuestRow> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> day;
+  final Value<String> kind;
+  final Value<String?> subject;
+  final Value<int> target;
+  final Value<int> progress;
+  final Value<int> xpReward;
+  final Value<int> seedReward;
+  final Value<DateTime?> claimedAt;
+  final Value<int> rowid;
+  const QuestsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.subject = const Value.absent(),
+    this.target = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.xpReward = const Value.absent(),
+    this.seedReward = const Value.absent(),
+    this.claimedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestsCompanion.insert({
+    required String id,
+    required String userId,
+    required String day,
+    required String kind,
+    this.subject = const Value.absent(),
+    required int target,
+    this.progress = const Value.absent(),
+    required int xpReward,
+    required int seedReward,
+    this.claimedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       day = Value(day),
+       kind = Value(kind),
+       target = Value(target),
+       xpReward = Value(xpReward),
+       seedReward = Value(seedReward);
+  static Insertable<QuestRow> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? day,
+    Expression<String>? kind,
+    Expression<String>? subject,
+    Expression<int>? target,
+    Expression<int>? progress,
+    Expression<int>? xpReward,
+    Expression<int>? seedReward,
+    Expression<DateTime>? claimedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (day != null) 'day': day,
+      if (kind != null) 'kind': kind,
+      if (subject != null) 'subject': subject,
+      if (target != null) 'target': target,
+      if (progress != null) 'progress': progress,
+      if (xpReward != null) 'xp_reward': xpReward,
+      if (seedReward != null) 'seed_reward': seedReward,
+      if (claimedAt != null) 'claimed_at': claimedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? day,
+    Value<String>? kind,
+    Value<String?>? subject,
+    Value<int>? target,
+    Value<int>? progress,
+    Value<int>? xpReward,
+    Value<int>? seedReward,
+    Value<DateTime?>? claimedAt,
+    Value<int>? rowid,
+  }) {
+    return QuestsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      day: day ?? this.day,
+      kind: kind ?? this.kind,
+      subject: subject ?? this.subject,
+      target: target ?? this.target,
+      progress: progress ?? this.progress,
+      xpReward: xpReward ?? this.xpReward,
+      seedReward: seedReward ?? this.seedReward,
+      claimedAt: claimedAt ?? this.claimedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (subject.present) {
+      map['subject'] = Variable<String>(subject.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<int>(target.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<int>(progress.value);
+    }
+    if (xpReward.present) {
+      map['xp_reward'] = Variable<int>(xpReward.value);
+    }
+    if (seedReward.present) {
+      map['seed_reward'] = Variable<int>(seedReward.value);
+    }
+    if (claimedAt.present) {
+      map['claimed_at'] = Variable<DateTime>(claimedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('day: $day, ')
+          ..write('kind: $kind, ')
+          ..write('subject: $subject, ')
+          ..write('target: $target, ')
+          ..write('progress: $progress, ')
+          ..write('xpReward: $xpReward, ')
+          ..write('seedReward: $seedReward, ')
+          ..write('claimedAt: $claimedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5155,6 +6535,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ReportsTable reports = $ReportsTable(this);
   late final $PendingUploadsTable pendingUploads = $PendingUploadsTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
+  late final $RewardLedgerTable rewardLedger = $RewardLedgerTable(this);
+  late final $DailyActivityTable dailyActivity = $DailyActivityTable(this);
+  late final $QuestsTable quests = $QuestsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5172,6 +6555,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     reports,
     pendingUploads,
     syncState,
+    rewardLedger,
+    dailyActivity,
+    quests,
   ];
 }
 
@@ -7861,6 +9247,718 @@ typedef $$SyncStateTableProcessedTableManager =
       SyncStateData,
       PrefetchHooks Function()
     >;
+typedef $$RewardLedgerTableCreateCompanionBuilder =
+    RewardLedgerCompanion Function({
+      required String id,
+      required String userId,
+      required String currency,
+      required int amount,
+      required String reason,
+      Value<String?> refId,
+      required DateTime earnedAt,
+      Value<int> rowid,
+    });
+typedef $$RewardLedgerTableUpdateCompanionBuilder =
+    RewardLedgerCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> currency,
+      Value<int> amount,
+      Value<String> reason,
+      Value<String?> refId,
+      Value<DateTime> earnedAt,
+      Value<int> rowid,
+    });
+
+class $$RewardLedgerTableFilterComposer
+    extends Composer<_$AppDatabase, $RewardLedgerTable> {
+  $$RewardLedgerTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refId => $composableBuilder(
+    column: $table.refId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get earnedAt => $composableBuilder(
+    column: $table.earnedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RewardLedgerTableOrderingComposer
+    extends Composer<_$AppDatabase, $RewardLedgerTable> {
+  $$RewardLedgerTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refId => $composableBuilder(
+    column: $table.refId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get earnedAt => $composableBuilder(
+    column: $table.earnedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RewardLedgerTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RewardLedgerTable> {
+  $$RewardLedgerTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get refId =>
+      $composableBuilder(column: $table.refId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get earnedAt =>
+      $composableBuilder(column: $table.earnedAt, builder: (column) => column);
+}
+
+class $$RewardLedgerTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RewardLedgerTable,
+          RewardLedgerData,
+          $$RewardLedgerTableFilterComposer,
+          $$RewardLedgerTableOrderingComposer,
+          $$RewardLedgerTableAnnotationComposer,
+          $$RewardLedgerTableCreateCompanionBuilder,
+          $$RewardLedgerTableUpdateCompanionBuilder,
+          (
+            RewardLedgerData,
+            BaseReferences<_$AppDatabase, $RewardLedgerTable, RewardLedgerData>,
+          ),
+          RewardLedgerData,
+          PrefetchHooks Function()
+        > {
+  $$RewardLedgerTableTableManager(_$AppDatabase db, $RewardLedgerTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RewardLedgerTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RewardLedgerTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RewardLedgerTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> reason = const Value.absent(),
+                Value<String?> refId = const Value.absent(),
+                Value<DateTime> earnedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RewardLedgerCompanion(
+                id: id,
+                userId: userId,
+                currency: currency,
+                amount: amount,
+                reason: reason,
+                refId: refId,
+                earnedAt: earnedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String currency,
+                required int amount,
+                required String reason,
+                Value<String?> refId = const Value.absent(),
+                required DateTime earnedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RewardLedgerCompanion.insert(
+                id: id,
+                userId: userId,
+                currency: currency,
+                amount: amount,
+                reason: reason,
+                refId: refId,
+                earnedAt: earnedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RewardLedgerTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RewardLedgerTable,
+      RewardLedgerData,
+      $$RewardLedgerTableFilterComposer,
+      $$RewardLedgerTableOrderingComposer,
+      $$RewardLedgerTableAnnotationComposer,
+      $$RewardLedgerTableCreateCompanionBuilder,
+      $$RewardLedgerTableUpdateCompanionBuilder,
+      (
+        RewardLedgerData,
+        BaseReferences<_$AppDatabase, $RewardLedgerTable, RewardLedgerData>,
+      ),
+      RewardLedgerData,
+      PrefetchHooks Function()
+    >;
+typedef $$DailyActivityTableCreateCompanionBuilder =
+    DailyActivityCompanion Function({
+      required String userId,
+      required String day,
+      Value<int> finds,
+      Value<int> confirms,
+      Value<int> rowid,
+    });
+typedef $$DailyActivityTableUpdateCompanionBuilder =
+    DailyActivityCompanion Function({
+      Value<String> userId,
+      Value<String> day,
+      Value<int> finds,
+      Value<int> confirms,
+      Value<int> rowid,
+    });
+
+class $$DailyActivityTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyActivityTable> {
+  $$DailyActivityTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finds => $composableBuilder(
+    column: $table.finds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get confirms => $composableBuilder(
+    column: $table.confirms,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyActivityTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyActivityTable> {
+  $$DailyActivityTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finds => $composableBuilder(
+    column: $table.finds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get confirms => $composableBuilder(
+    column: $table.confirms,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyActivityTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyActivityTable> {
+  $$DailyActivityTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get finds =>
+      $composableBuilder(column: $table.finds, builder: (column) => column);
+
+  GeneratedColumn<int> get confirms =>
+      $composableBuilder(column: $table.confirms, builder: (column) => column);
+}
+
+class $$DailyActivityTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyActivityTable,
+          DailyActivityData,
+          $$DailyActivityTableFilterComposer,
+          $$DailyActivityTableOrderingComposer,
+          $$DailyActivityTableAnnotationComposer,
+          $$DailyActivityTableCreateCompanionBuilder,
+          $$DailyActivityTableUpdateCompanionBuilder,
+          (
+            DailyActivityData,
+            BaseReferences<
+              _$AppDatabase,
+              $DailyActivityTable,
+              DailyActivityData
+            >,
+          ),
+          DailyActivityData,
+          PrefetchHooks Function()
+        > {
+  $$DailyActivityTableTableManager(_$AppDatabase db, $DailyActivityTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyActivityTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyActivityTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyActivityTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int> finds = const Value.absent(),
+                Value<int> confirms = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyActivityCompanion(
+                userId: userId,
+                day: day,
+                finds: finds,
+                confirms: confirms,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String day,
+                Value<int> finds = const Value.absent(),
+                Value<int> confirms = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyActivityCompanion.insert(
+                userId: userId,
+                day: day,
+                finds: finds,
+                confirms: confirms,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyActivityTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyActivityTable,
+      DailyActivityData,
+      $$DailyActivityTableFilterComposer,
+      $$DailyActivityTableOrderingComposer,
+      $$DailyActivityTableAnnotationComposer,
+      $$DailyActivityTableCreateCompanionBuilder,
+      $$DailyActivityTableUpdateCompanionBuilder,
+      (
+        DailyActivityData,
+        BaseReferences<_$AppDatabase, $DailyActivityTable, DailyActivityData>,
+      ),
+      DailyActivityData,
+      PrefetchHooks Function()
+    >;
+typedef $$QuestsTableCreateCompanionBuilder = QuestsCompanion Function({
+  required String id,
+  required String userId,
+  required String day,
+  required String kind,
+  Value<String?> subject,
+  required int target,
+  Value<int> progress,
+  required int xpReward,
+  required int seedReward,
+  Value<DateTime?> claimedAt,
+  Value<int> rowid,
+});
+typedef $$QuestsTableUpdateCompanionBuilder = QuestsCompanion Function({
+  Value<String> id,
+  Value<String> userId,
+  Value<String> day,
+  Value<String> kind,
+  Value<String?> subject,
+  Value<int> target,
+  Value<int> progress,
+  Value<int> xpReward,
+  Value<int> seedReward,
+  Value<DateTime?> claimedAt,
+  Value<int> rowid,
+});
+
+class $$QuestsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestsTable> {
+  $$QuestsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subject => $composableBuilder(
+    column: $table.subject,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get xpReward => $composableBuilder(
+    column: $table.xpReward,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seedReward => $composableBuilder(
+    column: $table.seedReward,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get claimedAt => $composableBuilder(
+    column: $table.claimedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuestsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestsTable> {
+  $$QuestsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subject => $composableBuilder(
+    column: $table.subject,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get xpReward => $composableBuilder(
+    column: $table.xpReward,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seedReward => $composableBuilder(
+    column: $table.seedReward,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get claimedAt => $composableBuilder(
+    column: $table.claimedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuestsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestsTable> {
+  $$QuestsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get subject =>
+      $composableBuilder(column: $table.subject, builder: (column) => column);
+
+  GeneratedColumn<int> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<int> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<int> get xpReward =>
+      $composableBuilder(column: $table.xpReward, builder: (column) => column);
+
+  GeneratedColumn<int> get seedReward => $composableBuilder(
+    column: $table.seedReward,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get claimedAt =>
+      $composableBuilder(column: $table.claimedAt, builder: (column) => column);
+}
+
+class $$QuestsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuestsTable,
+          QuestRow,
+          $$QuestsTableFilterComposer,
+          $$QuestsTableOrderingComposer,
+          $$QuestsTableAnnotationComposer,
+          $$QuestsTableCreateCompanionBuilder,
+          $$QuestsTableUpdateCompanionBuilder,
+          (QuestRow, BaseReferences<_$AppDatabase, $QuestsTable, QuestRow>),
+          QuestRow,
+          PrefetchHooks Function()
+        > {
+  $$QuestsTableTableManager(_$AppDatabase db, $QuestsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> subject = const Value.absent(),
+                Value<int> target = const Value.absent(),
+                Value<int> progress = const Value.absent(),
+                Value<int> xpReward = const Value.absent(),
+                Value<int> seedReward = const Value.absent(),
+                Value<DateTime?> claimedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuestsCompanion(
+                id: id,
+                userId: userId,
+                day: day,
+                kind: kind,
+                subject: subject,
+                target: target,
+                progress: progress,
+                xpReward: xpReward,
+                seedReward: seedReward,
+                claimedAt: claimedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String day,
+                required String kind,
+                Value<String?> subject = const Value.absent(),
+                required int target,
+                Value<int> progress = const Value.absent(),
+                required int xpReward,
+                required int seedReward,
+                Value<DateTime?> claimedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuestsCompanion.insert(
+                id: id,
+                userId: userId,
+                day: day,
+                kind: kind,
+                subject: subject,
+                target: target,
+                progress: progress,
+                xpReward: xpReward,
+                seedReward: seedReward,
+                claimedAt: claimedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuestsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuestsTable,
+      QuestRow,
+      $$QuestsTableFilterComposer,
+      $$QuestsTableOrderingComposer,
+      $$QuestsTableAnnotationComposer,
+      $$QuestsTableCreateCompanionBuilder,
+      $$QuestsTableUpdateCompanionBuilder,
+      (QuestRow, BaseReferences<_$AppDatabase, $QuestsTable, QuestRow>),
+      QuestRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7889,4 +9987,10 @@ class $AppDatabaseManager {
       $$PendingUploadsTableTableManager(_db, _db.pendingUploads);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
+  $$RewardLedgerTableTableManager get rewardLedger =>
+      $$RewardLedgerTableTableManager(_db, _db.rewardLedger);
+  $$DailyActivityTableTableManager get dailyActivity =>
+      $$DailyActivityTableTableManager(_db, _db.dailyActivity);
+  $$QuestsTableTableManager get quests =>
+      $$QuestsTableTableManager(_db, _db.quests);
 }

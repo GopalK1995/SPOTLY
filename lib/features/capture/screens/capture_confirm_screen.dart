@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/calendar_day.dart';
 import '../../../shared/models/animal.dart';
 import '../../../shared/models/sighting.dart';
 import '../../../shared/utils/approximate_location.dart';
 import '../../auth/auth_providers.dart';
 import '../../explore/explore_providers.dart';
+import '../../progress/progress_providers.dart';
 import '../capture_providers.dart';
 import '../../../shared/widgets/spotly_button.dart';
 import '../../sync/sync_controller.dart';
@@ -89,6 +91,19 @@ class _CaptureConfirmScreenState extends ConsumerState<CaptureConfirmScreen> {
                   : draft.characteristics.trim(),
               observedAt: now,
             ),
+          );
+
+      // XP after the animal exists, and deliberately outside the publish:
+      // a crash between the two loses points, not the discovery, and the
+      // ledger's deterministic ids mean re-awarding later is a no-op.
+      await ref
+          .read(progressRepositoryProvider)
+          .recordDiscovery(
+            userId: user.id,
+            animalId: animalId,
+            speciesId: draft.speciesId!,
+            day: CalendarDay.of(now),
+            at: now,
           );
 
       ref.read(captureDraftProvider.notifier).reset();

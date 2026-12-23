@@ -26,6 +26,12 @@ Future<void> _writeVersion1(File file) async {
   await db.customStatement('ALTER TABLE animals DROP COLUMN discovery_place');
   // Phase 8's outbox did not exist at version 1 either.
   await db.customStatement('DROP TABLE sync_outbox');
+  // Nor did the gamification ledger. Dropped here rather than in each test
+  // so the v1 fixture really is version 1 -- leaving them in place makes
+  // every "the migration created it" assertion pass vacuously.
+  await db.customStatement('DROP TABLE reward_ledger');
+  await db.customStatement('DROP TABLE daily_activity');
+  await db.customStatement('DROP TABLE quests');
 
   // A row that predates the migration, so we can prove data survives it.
   await db.customStatement(
@@ -146,7 +152,7 @@ void main() {
     await db.customStatement('SELECT 1');
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.first, 3);
+    expect(version.data.values.first, 4);
 
     await db.close();
   });
@@ -177,6 +183,39 @@ void main() {
     expect(
       await _columns(db, 'sync_outbox'),
       containsAll(['id', 'entity', 'entity_id', 'op', 'payload', 'attempts']),
+    );
+    await db.close();
+  });
+
+  test('upgrading from 1 creates the gamification ledger', () async {
+    // Same shape as the outbox check, same reason: three new tables, and an
+    // upgrade that skipped them would give a user whose XP silently cannot be
+    // recorded. The streak would read zero every morning forever, and the
+    // only symptom is a profile that never advances.
+    await _writeVersion1(file);
+
+    final raw = sqlite3.open(file.path);
+    final before = raw.select(
+      "SELECT name FROM sqlite_master WHERE type='table' "
+      "AND name IN ('reward_ledger','daily_activity','quests')",
+    );
+    raw.close();
+    expect(before, isEmpty, reason: 'version 1 must not have the ledger');
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    await db.customSelect('SELECT 1').get();
+
+    expect(await _hasTable(db, 'reward_ledger'), isTrue);
+    expect(await _hasTable(db, 'daily_activity'), isTrue);
+    expect(await _hasTable(db, 'quests'), isTrue);
+
+    expect(
+      await _columns(db, 'reward_ledger'),
+      containsAll(['id', 'user_id', 'currency', 'amount', 'reason', 'ref_id']),
+    );
+    expect(
+      await _columns(db, 'daily_activity'),
+      containsAll(['user_id', 'day', 'finds', 'confirms']),
     );
     await db.close();
   });

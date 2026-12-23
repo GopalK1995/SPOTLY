@@ -33,6 +33,32 @@ abstract final class AppColors {
   static const secondary = Color(0xFF38BDF8);
   static const discovery = Color(0xFFFACC15);
 
+  /// The streak flame, and every bar in the seven-day row.
+  ///
+  /// Orange rather than [discovery] yellow so a streak never reads as a
+  /// rarity: the two appear on the same screen and mean completely different
+  /// things. Measured at 5.73 on [surface] and 6.55 on [bg]; a label printed
+  /// on an orange fill takes [onPrimary] at 6.04, never [text], which is 2.47.
+  static const streak = Color(0xFFF97316);
+
+  /// The dark ground behind streak text, as in the "Best 19" chip.
+  ///
+  /// **A chip filled with this and nothing else is invisible: 1.02 against
+  /// [surface].** No warm fill dark enough to carry [streakOnDark] text can
+  /// also separate from a dark green surface -- the whole range from here to
+  /// #7C3A00 tops out at 1.88, and lightening further loses the text. So a
+  /// chip using this fill MUST also carry a [streak] border, which is what
+  /// actually draws its edge at 5.73. Found by measuring, not by looking: on
+  /// screen it reads as a slightly warm panel either way.
+  static const streakWash = Color(0xFF3A1A00);
+
+  /// Streak text and icons on a dark ground.
+  ///
+  /// 9.38 on [streakWash] and 9.52 on [surface], so it is safe as body copy
+  /// in both places -- unlike [streak] itself, which clears UI thresholds but
+  /// sits at 4.93 or below on any warm wash.
+  static const streakOnDark = Color(0xFFFDBA74);
+
   /// A visible injury (§14), and the error state that carries the same weight.
   static const injured = Color(0xFFEF4444);
 

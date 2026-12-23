@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/calendar_day.dart';
+import '../../progress/progress_providers.dart';
 import '../../../shared/models/geo_point.dart';
 import '../../../shared/models/health_observation.dart';
 import '../../../shared/models/sighting.dart';
@@ -101,11 +103,16 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
           ? widget.animalLocation
           : approximate(fix, widget.animalId);
 
+      // Named before the write so the ledger can key its award on the same
+      // id. Generating it twice would mean the XP for this confirmation was
+      // filed under a sighting that does not exist.
+      final sightingId = 'sig-${now.microsecondsSinceEpoch}';
+
       await ref
           .read(animalRepositoryProvider)
           .confirmSighting(
             Sighting(
-              id: 'sig-${now.microsecondsSinceEpoch}',
+              id: sightingId,
               animalId: widget.animalId,
               userId: user.id,
               // No photo. §17 says a sighting *can* include one -- permissive,
@@ -117,6 +124,16 @@ class _ConfirmSightingSheetState extends ConsumerState<ConfirmSightingSheet> {
               note: null,
               observedAt: now,
             ),
+          );
+
+      await ref
+          .read(progressRepositoryProvider)
+          .recordConfirmation(
+            userId: user.id,
+            sightingId: sightingId,
+            animalId: widget.animalId,
+            day: CalendarDay.of(now),
+            at: now,
           );
 
       // What makes the card update without a restart. The map reads lastSeenAt

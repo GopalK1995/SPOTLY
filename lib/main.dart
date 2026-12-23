@@ -15,6 +15,7 @@ import 'core/database/app_database.dart';
 import 'core/database/drift_animal_repository.dart';
 import 'core/database/drift_collection_repository.dart';
 import 'core/database/drift_friend_repository.dart';
+import 'core/database/drift_progress_repository.dart';
 import 'core/database/seed_data.dart';
 import 'core/location/geolocator_location_service.dart';
 import 'core/maps/openfreemap_tile_provider.dart';
@@ -33,6 +34,7 @@ import 'features/discoveries/collection_providers.dart';
 import 'features/explore/explore_providers.dart';
 import 'features/friends/friend_providers.dart';
 import 'features/notifications/notification_providers.dart';
+import 'features/progress/progress_providers.dart';
 import 'features/sync/sync_controller.dart';
 import 'features/sync/sync_providers.dart';
 import 'navigation/app_router.dart';
@@ -79,6 +81,7 @@ Future<void> main() async {
         DriftCollectionRepository(db),
       ),
       friendRepositoryProvider.overrideWithValue(DriftFriendRepository(db)),
+      progressRepositoryProvider.overrideWithValue(DriftProgressRepository(db)),
       peopleDirectoryProvider.overrideWithValue(
         SupabasePeopleDirectory(Supabase.instance.client, db),
       ),

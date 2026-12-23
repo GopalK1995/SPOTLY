@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../shared/models/spotly_user.dart';
+import '../../shared/models/progress_summary.dart';
 import '../auth/auth_providers.dart';
 import '../discoveries/collection_providers.dart';
+import '../progress/progress_providers.dart';
+import '../progress/widgets/level_card.dart';
+import '../progress/widgets/streak_week.dart';
 import '../discoveries/widgets/badge_wall.dart';
 import '../discoveries/widgets/collection_stats.dart';
 import '../sync/sync_controller.dart';
@@ -60,6 +63,14 @@ class ProfileScreen extends ConsumerWidget {
 
     final summary = ref.watch(collectionSummaryProvider(me.id));
     final badges = ref.watch(badgesProvider(me.id));
+    final today = ref.watch(todayProvider);
+
+    // The level card renders at zero rather than as a spinner while the
+    // ledger loads. A profile that flashes a placeholder where the user's own
+    // name and level belong is worse than one that counts up from nothing,
+    // and the stream resolves in a frame or two from a local database.
+    final progress =
+        ref.watch(progressSummaryProvider(me.id)).value ?? ProgressSummary.empty;
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -68,8 +79,21 @@ class ProfileScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            _Header(user: me),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
+            LevelCard(
+              displayName: me.displayName,
+              photoUrl: me.photoUrl,
+              since: 'Spotting since '
+                  '${_months[me.createdAt.month - 1]} ${me.createdAt.year}',
+              progress: progress,
+            ),
+            const SizedBox(height: 11),
+            StreakWeek(
+              streak: progress.streak,
+              bestStreak: progress.bestStreak,
+              activeOrdinals: progress.recentActive,
+              today: today,
+            ),
             // The stats render as soon as they arrive rather than blocking
             // behind the badge query, which is the slower of the two.
             summary.when(
@@ -147,81 +171,6 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  final SpotlyUser user;
-  const _Header({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    final photo = user.photoUrl;
-    final since = '${_months[user.createdAt.month - 1]} ${user.createdAt.year}';
-    final hasPhoto = photo != null && photo.isNotEmpty;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-      child: Row(
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.primary, width: 2),
-              image: hasPhoto
-                  ? DecorationImage(
-                      image: NetworkImage(photo),
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-            ),
-            alignment: Alignment.center,
-            // Every seeded user has a null photoUrl, so the initial is the
-            // common path rather than the fallback.
-            child: hasPhoto
-                ? null
-                : Text(
-                    user.displayName.characters.first.toUpperCase(),
-                    style: const TextStyle(
-                      fontFamily: 'Fredoka',
-                      fontSize: 30,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user.displayName,
-                  style: const TextStyle(
-                    fontFamily: 'Fredoka',
-                    fontSize: 26,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.text,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Spotting since $since',
-                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Shown while the summary loads, or if it fails.
-///
-/// A row of dashes rather than a spinner: the layout does not jump when the
-/// real numbers arrive, and a failed summary is not a failed profile.
 class _StatsPlaceholder extends StatelessWidget {
   const _StatsPlaceholder();
 
